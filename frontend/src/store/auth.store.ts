@@ -45,7 +45,9 @@ export const useAuth = create<AuthStore>((set) => ({
       })
       .catch((error: unknown) => {
         const message =
-          error instanceof Error ? error.message : "Could not verify your email.";
+          error instanceof Error
+            ? error.message
+            : "Could not verify your email.";
         set({ data: { error: message } });
         throw error;
       })
@@ -65,7 +67,9 @@ export const useAuth = create<AuthStore>((set) => ({
         { email: email.trim() },
         "Resend verification email failed. Please try again.",
       );
-      set({ data: { message: result.message, retryAfter: result.retryAfterSeconds } });
+      set({
+        data: { message: result.message, retryAfter: result.retryAfterSeconds },
+      });
       return result;
     } catch (error) {
       const message =
@@ -76,12 +80,47 @@ export const useAuth = create<AuthStore>((set) => ({
         data: {
           error: message,
           retryAfter:
-            error instanceof AuthRequestError ? error.retryAfterSeconds : undefined,
+            error instanceof AuthRequestError
+              ? error.retryAfterSeconds
+              : undefined,
         },
       });
       throw error;
     } finally {
       set({ isLoading: false });
+    }
+  },
+  forgetPassword: async (email: string) => {
+    const fallbackMessage =
+      "Could not request a password reset. Please try again.";
+    try {
+      const res = await fetch(`${API_URL}/auth/forgot-password`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.message ?? fallbackMessage);
+      }
+      set({
+        data: {
+          message: data.message,
+        },
+      });
+      return data.message;
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error ? error.message : fallbackMessage;
+      console.log(errorMessage);
+      set({
+        data: {
+          error: errorMessage,
+        },
+      });
+      throw new Error(fallbackMessage);
     }
   },
 }));
