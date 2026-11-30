@@ -123,7 +123,7 @@ export function VerifyEmail() {
 
   async function resendEmail(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const targetEmail = email.trim();
+    const targetEmail = normalizeEmail(email);
     if (!targetEmail || sending.current || getRemainingSeconds(deadline) > 0) {
       setNow(Date.now());
       return;
