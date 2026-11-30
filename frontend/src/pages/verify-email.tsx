@@ -13,7 +13,13 @@ import Footer from "../components/auth/footer";
 import "./verify-email.css";
 import { useAuth } from "../store/auth.store";
 import { AuthRequestError } from "../lib/auth-api";
-import { getCooldownSeconds, getRemainingSeconds, normalizeEmail, readCooldownDeadline, saveCooldownDeadline } from "../lib/utils/auth.utils";
+import {
+  getCooldownSeconds,
+  getRemainingSeconds,
+  normalizeEmail,
+  readCooldownDeadline,
+  saveCooldownDeadline,
+} from "../lib/utils/auth.utils";
 
 const cooldownKeyPrefix =
   import.meta.env.VITE_EMAIL_VERIFICATION_RESEND_AVAILABLE_AT_KEY ||
@@ -30,7 +36,9 @@ type VerificationResult = {
 
 export function VerifyEmail() {
   const verifyEmail = useAuth((state) => state.verifyEmail);
-  const resendVerificationEmail = useAuth((state) => state.resendVerificationEmail);
+  const resendVerificationEmail = useAuth(
+    (state) => state.resendVerificationEmail,
+  );
   const location = useLocation();
   const [search] = useSearchParams();
   const token = search.get("token")?.trim() ?? "";
@@ -40,7 +48,9 @@ export function VerifyEmail() {
   const [email, setEmail] = useState(initialEmail);
   const [delivery, setDelivery] = useState<"idle" | "sending" | "sent">("idle");
   const [sentEmail, setSentEmail] = useState("");
-  const [verification, setVerification] = useState<VerificationResult | null>(null);
+  const [verification, setVerification] = useState<VerificationResult | null>(
+    null,
+  );
   const [showInboxMessage, setShowInboxMessage] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -58,7 +68,9 @@ export function VerifyEmail() {
   const isSending = delivery === "sending";
   const isVerifying = Boolean(token) && verification?.token !== token;
   const verified =
-    Boolean(token) && verification?.token === token && verification.status === "success";
+    Boolean(token) &&
+    verification?.token === token &&
+    verification.status === "success";
   const verificationError =
     verification?.token === token && verification.status === "error"
       ? verification.message
@@ -92,19 +104,16 @@ export function VerifyEmail() {
 
   useEffect(() => {
     if (!isCoolingDown) return;
-    const updateNow = () => setNow(Date.now());
-    const timer = window.setInterval(updateNow, 1000);
-    window.addEventListener("focus", updateNow);
-    document.addEventListener("visibilitychange", updateNow);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener("focus", updateNow);
-      document.removeEventListener("visibilitychange", updateNow);
-    };
-  }, [deadline, isCoolingDown]);
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [isCoolingDown]);
 
   function startCooldown(targetEmail: string, seconds: number) {
-    const nextDeadline = saveCooldownDeadline(targetEmail, seconds, cooldownKeyPrefix);
+    const nextDeadline = saveCooldownDeadline(
+      targetEmail,
+      seconds,
+      cooldownKeyPrefix,
+    );
     setDeadlines((current) => ({
       ...current,
       [normalizeEmail(targetEmail)]: nextDeadline,
@@ -210,7 +219,8 @@ export function VerifyEmail() {
                 <p>
                   {verified
                     ? verification?.message
-                    : verificationError || "This should only take a few seconds."}
+                    : verificationError ||
+                      "This should only take a few seconds."}
                 </p>
               </div>
             </div>
@@ -220,7 +230,11 @@ export function VerifyEmail() {
                 <ArrowRight size={17} aria-hidden="true" />
               </Link>
             ) : verificationError ? (
-              <Link className="primary-button" to="/verify-email" state={{ email }}>
+              <Link
+                className="primary-button"
+                to="/verify-email"
+                state={{ email }}
+              >
                 Request a new link
                 <ArrowRight size={17} aria-hidden="true" />
               </Link>
@@ -234,7 +248,11 @@ export function VerifyEmail() {
           <form className="auth-form" onSubmit={resendEmail}>
             <div className="verification-form-body">
               {showInboxMessage ? (
-                <div className="verification-inbox-card" role="status" aria-live="polite">
+                <div
+                  className="verification-inbox-card"
+                  role="status"
+                  aria-live="polite"
+                >
                   <span className="token-note-icon" aria-hidden="true">
                     <Inbox size={21} strokeWidth={1.5} />
                   </span>
@@ -242,7 +260,8 @@ export function VerifyEmail() {
                   <div className="verification-inbox-copy">
                     <strong>Check your inbox</strong>
                     <p>
-                      {notice} Click the link we emailed to {sentEmail} to verify your address.
+                      {notice} Click the link we emailed to {sentEmail} to
+                      verify your address.
                     </p>
                   </div>
 
@@ -274,7 +293,9 @@ export function VerifyEmail() {
                 />
               )}
               {error && (
-                <p className="text-red-900 text-sm" role="alert">{error}</p>
+                <p className="text-red-900 text-sm" role="alert">
+                  {error}
+                </p>
               )}
               <div className="verification-resend-row">
                 <span>Didn't receive an email?</span>

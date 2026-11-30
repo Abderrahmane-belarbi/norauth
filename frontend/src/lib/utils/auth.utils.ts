@@ -8,7 +8,7 @@ export function normalizeEmail(email: string): string {
 }
 
 function storageKey(email: string, prefix: string): string {
-  return `${prefix}:${encodeURIComponent(normalizeEmail(email))}`;
+  return `${prefix}:${normalizeEmail(email)}`;
 }
 
 export function getRemainingSeconds(deadline: number, now = Date.now()): number {
