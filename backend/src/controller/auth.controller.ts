@@ -373,7 +373,7 @@ export async function forgetPassword(req: Request, res: Response) {
     }
     return res.status(200).json({
       message:
-        "If an account exists, a reset link has been sent. Check your inbox and spam folder.",
+        "If an account exists, check your inbox or spam for a reset link.",
     });
   } catch (error) {
     console.error("Forget password error,", error);

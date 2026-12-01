@@ -8,23 +8,20 @@ import { useAuth } from "../store/auth.store";
 export default function ForgetPassword() {
   const { forgetPassword, isLoading, fallback } = useAuth();
   const [email, setEmail] = useState("");
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setError("");
-    setNotice("");
 
     if (email.toLowerCase().includes("unknown")) {
-      setError("Invalid email. We couldn’t find an account with that address.");
+      //setError("Invalid email. We couldn’t find an account with that address.");
       return;
     }
     try {
       const message = await forgetPassword(email);
-      setNotice(message);
+      console.log("fallback?.message!:", fallback?.message!)
     } catch (error) {
+      console.log("error:", fallback?.error)
       if (error instanceof Error) {
-        setError(error.message);
+        console.log("error.message:", fallback?.message)
       }
     }
   }
@@ -38,14 +35,14 @@ export default function ForgetPassword() {
             Enter your email to request a password reset link.
           </p>
         </div>
-        {error && (
+        {fallback?.error && (
           <div className="feedback error" role="alert">
-            {error}
+            {fallback.error}
           </div>
         )}
-        {notice && (
+        {fallback?.message && (
           <div className="feedback success" role="status">
-            {notice}
+            {fallback.message}
           </div>
         )}
         <form onSubmit={submit} className="auth-form">

@@ -8,8 +8,10 @@ const verificationRequests = new Map<string, Promise<string>>();
 export const useAuth = create<AuthStore>((set) => ({
   session: { status: "authenticating", user: null },
   isLoading: false,
+  fallback: undefined,
+  data: undefined,
   register: async (name, email, password) => {
-    set({ isLoading: true });
+    set({ isLoading: true, fallback: undefined, data: undefined });
     try {
       const res = await fetch(`${API_URL}/auth/register`, {
         method: "POST",
@@ -96,6 +98,7 @@ export const useAuth = create<AuthStore>((set) => ({
     const fallbackMessage =
       "Could not request a password reset. Please try again.";
     try {
+      set({ isLoading: true })
       const res = await fetch(`${API_URL}/auth/forgot-password`, {
         method: "POST",
         headers: {
@@ -123,6 +126,8 @@ export const useAuth = create<AuthStore>((set) => ({
         },
       });
       throw new Error(fallbackMessage);
+    } finally {
+      set({ isLoading: false })
     }
   },
 }));
