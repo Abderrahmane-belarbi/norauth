@@ -5,8 +5,12 @@ import { useAuth } from "../store/auth.store";
 import Footer from "../components/auth/footer";
 import Message from "../components/shared/message";
 
-const forgetPasswordCooldown = Number(import.meta.env.VITE_FORGET_PASSWORD_COOLDOWN);
-const cooldownKeyPrefix = String(import.meta.env.VITE_FORGET_PASSWORD_RESEND_AVAILABLE_AT_KEY);
+const forgetPasswordCooldown = Number(
+  import.meta.env.VITE_FORGET_PASSWORD_COOLDOWN,
+);
+const cooldownKeyPrefix = String(
+  import.meta.env.VITE_FORGET_PASSWORD_RESEND_AVAILABLE_AT_KEY,
+);
 export default function ForgetPassword() {
   const { forgetPassword, isLoading, fallback } = useAuth();
   const [email, setEmail] = useState("");
@@ -15,43 +19,50 @@ export default function ForgetPassword() {
   const [deadline, setDeadline] = useState<number | null>(null);
 
   useEffect(() => {
-    const deadline = Number(window.sessionStorage.getItem(cooldownKeyPrefix));
-    if(!deadline || deadline < Date.now() ) return
-    setCooldown(Math.ceil(Math.max((deadline - Date.now()) / 1000, 0)))
-    setDeadline(deadline)
-  }, [])
+    try {
+      const deadline = Number(window.sessionStorage.getItem(cooldownKeyPrefix));
+      console.log("Read from the local storage: ", deadline);
+      if (!deadline || deadline < Date.now()) return;
+      setDeadline(deadline);
+    } catch (error) {}
+  }, []);
 
   useEffect(() => {
-    if(!isCoolingDown) return
-    const cooldownInterval = window.setInterval(() => {
-      setCooldown(getRemainingSeconds());
-      console.log("getRemainingSeconds:", getRemainingSeconds());
-    }, 1000);
-    return () => window.clearInterval(cooldownInterval)
-  }, [isCoolingDown, deadline]);
-
-  function getRemainingSeconds() {
-    if(!isCoolingDown) return 0
-    return Math.ceil(Math.max((deadline! - Date.now()) / 1000, 0));
-  }
+    if (deadline === null) return;
+    function updateCooldown() {
+      const secondsLeft = Math.max(
+        0,
+        Math.ceil((deadline! - Date.now()) / 1000),
+      );
+      setCooldown(secondsLeft);
+      if (secondsLeft === 0) {
+        setDeadline(null);
+      }
+    }
+    updateCooldown();
+    const timer = window.setInterval(updateCooldown, 1000);
+    return () => window.clearInterval(timer);
+  }, [deadline]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if(isCoolingDown || !email) return;
+
+    const targetEmail = email.trim();
+    if (isLoading || isCoolingDown || !targetEmail) return;
 
     try {
-      await forgetPassword(email);
-      console.log("forgetPasswordCooldown: ", forgetPasswordCooldown);
-      setCooldown(forgetPasswordCooldown);
-      const nextDeadline = Date.now() + forgetPasswordCooldown * 1000;
-      setDeadline(nextDeadline);
+      await forgetPassword(targetEmail);
+    } catch {
+      return; // The page displays the store's fallback.error.
+    }
+
+    const nextDeadline = Date.now() + forgetPasswordCooldown * 1000;
+    setDeadline(nextDeadline);
+
+    try {
       window.sessionStorage.setItem(cooldownKeyPrefix, String(nextDeadline));
-      console.log("deadline:", deadline);
-    } catch (error) {
-      console.log("error:", fallback?.error);
-      if (error instanceof Error) {
-        console.log("error.message:", fallback?.message);
-      }
+    } catch {
+      // The countdown still runs using React state.
     }
   }
 
