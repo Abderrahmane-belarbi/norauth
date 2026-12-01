@@ -1,23 +1,52 @@
-import { useState, type FormEvent } from "react";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { ArrowLeft, ArrowRight, LoaderCircle, RefreshCw } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../store/auth.store";
 import Footer from "../components/auth/footer";
 import Message from "../components/shared/message";
 
+const forgetPasswordCooldown = Number(import.meta.env.VITE_FORGET_PASSWORD_COOLDOWN);
+const cooldownKeyPrefix = String(import.meta.env.VITE_FORGET_PASSWORD_RESEND_AVAILABLE_AT_KEY);
 export default function ForgetPassword() {
   const { forgetPassword, isLoading, fallback } = useAuth();
   const [email, setEmail] = useState("");
+  const [cooldown, setCooldown] = useState(0);
+  const isCoolingDown = cooldown > 0;
+  const [deadline, setDeadline] = useState<number | null>(null);
+
+  useEffect(() => {
+    const deadline = Number(window.sessionStorage.getItem(cooldownKeyPrefix));
+    if(!deadline || deadline < Date.now() ) return
+    setCooldown(Math.ceil(Math.max((deadline - Date.now()) / 1000, 0)))
+    setDeadline(deadline)
+  }, [])
+
+  useEffect(() => {
+    if(!isCoolingDown) return
+    const cooldownInterval = window.setInterval(() => {
+      setCooldown(getRemainingSeconds());
+      console.log("getRemainingSeconds:", getRemainingSeconds());
+    }, 1000);
+    return () => window.clearInterval(cooldownInterval)
+  }, [isCoolingDown, deadline]);
+
+  function getRemainingSeconds() {
+    if(!isCoolingDown) return 0
+    return Math.ceil(Math.max((deadline! - Date.now()) / 1000, 0));
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if(isCoolingDown || !email) return;
 
-    if (email.toLowerCase().includes("unknown")) {
-      //setError("Invalid email. We couldn’t find an account with that address.");
-      return;
-    }
     try {
       await forgetPassword(email);
-      console.log("fallback?.message:", fallback?.message);
+      console.log("forgetPasswordCooldown: ", forgetPasswordCooldown);
+      setCooldown(forgetPasswordCooldown);
+      const nextDeadline = Date.now() + forgetPasswordCooldown * 1000;
+      setDeadline(nextDeadline);
+      window.sessionStorage.setItem(cooldownKeyPrefix, String(nextDeadline));
+      console.log("deadline:", deadline);
     } catch (error) {
       console.log("error:", fallback?.error);
       if (error instanceof Error) {
@@ -37,9 +66,7 @@ export default function ForgetPassword() {
             Enter your email to request a password reset link.
           </p>
         </div>
-        {fallback?.error && (
-          <Message status="error" message={fallback.error} />
-        )}
+        {fallback?.error && <Message status="error" message={fallback.error} />}
         {fallback?.message && (
           <Message status="success" message={fallback.message} />
         )}
@@ -64,11 +91,34 @@ export default function ForgetPassword() {
           </label>
           <button
             className="flex h-12.25 items-center justify-center gap-2.75 rounded-[9px] border-0 bg-[#25382e] text-[13px]! font-[650]! text-white transition-[background,transform] duration-180 hover:-translate-y-px hover:bg-[#344c3e] disabled:cursor-wait disabled:opacity-65"
-            disabled={isLoading}
+            disabled={isLoading || !email || isCoolingDown}
           >
-            {isLoading ? "Sending link…" : "Send reset link"}{" "}
-            <ArrowRight size={17} />
+            {isLoading ? (
+              <div className="flex gap-2 items-center">
+                <p>Sending link</p>
+                <LoaderCircle
+                  size={14}
+                  className="verification-spinner"
+                  aria-hidden="true"
+                />
+              </div>
+            ) : (
+              <div className="flex gap-2 items-center">
+                {isCoolingDown ? (
+                  <>
+                    <p>{`Resend in ${cooldown}s`}</p>
+                    <RefreshCw size={14} aria-hidden="true" />
+                  </>
+                ) : (
+                  <>
+                    <p>Send reset link</p>
+                    <ArrowRight size={17} />
+                  </>
+                )}
+              </div>
+            )}
           </button>
+
           <Link
             className="mx-auto mt-0.5 flex items-center justify-center gap-1.75 text-[11px] font-semibold text-[#65776b]!"
             to="/login"
