@@ -16,9 +16,12 @@ export type SessionState =
   | { status: 'error', user: null | SessionUser }
 
 type AuthData = {
+  retryAfter?: number | undefined
+}
+
+type AuthFallback = {
   message?: string | undefined;
   error?: string | undefined
-  retryAfter?: number | undefined
 }
 
 export type VerificationEmailResult = {
@@ -27,9 +30,10 @@ export type VerificationEmailResult = {
 };
 
 export type AuthStore = {
-  session: SessionState;
-  isLoading: boolean;
+  session?: SessionState;
+  isLoading?: boolean;
   data?: AuthData;
+  fallback?: AuthFallback;
   register: (name: string, email: string, password: string) => Promise<string>;
   verifyEmail: (token: string) => Promise<string>;
   resendVerificationEmail: (email: string) => Promise<VerificationEmailResult>;

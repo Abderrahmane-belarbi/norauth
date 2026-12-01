@@ -40,7 +40,7 @@ export const useAuth = create<AuthStore>((set) => ({
       "Could not verify your email. Please try again.",
     )
       .then(({ message }) => {
-        set({ data: { message } });
+        set({ fallback: { message } });
         return message;
       })
       .catch((error: unknown) => {
@@ -48,7 +48,7 @@ export const useAuth = create<AuthStore>((set) => ({
           error instanceof Error
             ? error.message
             : "Could not verify your email.";
-        set({ data: { error: message } });
+        set({ fallback: { error: message } });
         throw error;
       })
       .finally(() => {
@@ -68,7 +68,7 @@ export const useAuth = create<AuthStore>((set) => ({
         "Resend verification email failed. Please try again.",
       );
       set({
-        data: { message: result.message, retryAfter: result.retryAfterSeconds },
+        fallback: { message: result.message },
       });
       return result;
     } catch (error) {
@@ -77,8 +77,10 @@ export const useAuth = create<AuthStore>((set) => ({
           ? error.message
           : "Resend verification email failed";
       set({
-        data: {
+        fallback: {
           error: message,
+        },
+        data: {
           retryAfter:
             error instanceof AuthRequestError
               ? error.retryAfterSeconds
@@ -106,7 +108,7 @@ export const useAuth = create<AuthStore>((set) => ({
         throw new Error(data.message ?? fallbackMessage);
       }
       set({
-        data: {
+        fallback: {
           message: data.message,
         },
       });
@@ -116,7 +118,7 @@ export const useAuth = create<AuthStore>((set) => ({
         error instanceof Error ? error.message : fallbackMessage;
       console.log(errorMessage);
       set({
-        data: {
+        fallback: {
           error: errorMessage,
         },
       });

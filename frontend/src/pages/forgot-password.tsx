@@ -3,10 +3,11 @@ import Field from "../components/auth/field";
 import Footer from "../components/auth/footer";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useAuth } from "../store/auth.store";
 
 export default function ForgetPassword() {
+  const { forgetPassword, isLoading, fallback } = useAuth();
   const [email, setEmail] = useState("");
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -19,24 +20,12 @@ export default function ForgetPassword() {
       return;
     }
     try {
-      setBusy(true);
-      const res = await fetch("http://localhost:5000/auth/forgot-password", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ email }),
-      });
-      const data = await res.json();
-      console.log("DATA:", data);
-      console.log("Body:", data.body);
-      if (!res.ok) {
-        return;
-      }
+      const message = await forgetPassword(email);
+      setNotice(message);
     } catch (error) {
-      console.log(error);
-    } finally {
-      setBusy(false);
+      if (error instanceof Error) {
+        setError(error.message);
+      }
     }
   }
 
@@ -69,8 +58,8 @@ export default function ForgetPassword() {
             onChange={setEmail}
             autoComplete="email"
           />
-          <button className="primary-button" disabled={busy}>
-            {busy ? "Sending link…" : "Send reset link"}{" "}
+          <button className="primary-button" disabled={isLoading}>
+            {isLoading ? "Sending link…" : "Send reset link"}{" "}
             <ArrowRight size={17} />
           </button>
           <Link className="back-link" to="/login">
