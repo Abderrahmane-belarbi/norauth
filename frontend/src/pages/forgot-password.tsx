@@ -68,9 +68,9 @@ export default function ForgetPassword() {
 
   return (
     <section className="flex min-h-screen flex-col bg-white">
-      <div className="form-top">
+      <div className="flex items-center justify-end gap-1.5 px-8 py-6 text-[#8b918e] text-[11px] ">
         <span>Reset your password?</span>
-        <Link to="/login">
+        <Link to="/login" className="flex items-center gap-1.25 text-[#42564b]! font-bold">
           Sign in <ArrowRight size={15} aria-hidden="true" />
         </Link>
       </div>
@@ -135,13 +135,6 @@ export default function ForgetPassword() {
               </div>
             )}
           </button>
-
-          <Link
-            className="mx-auto mt-0.5 flex items-center justify-center gap-1.75 text-[11px] font-semibold text-[#65776b]!"
-            to="/login"
-          >
-            <ArrowLeft size={15} /> Back to sign in
-          </Link>
         </form>
       </div>
       <Footer />
