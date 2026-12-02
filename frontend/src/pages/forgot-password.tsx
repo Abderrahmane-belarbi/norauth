@@ -115,7 +115,7 @@ export default function ForgetPassword() {
                 <p>Sending link</p>
                 <LoaderCircle
                   size={14}
-                  className="verification-spinner"
+                  className="animate-spin motion-reduce:animate-none"
                   aria-hidden="true"
                 />
               </div>
