@@ -164,14 +164,14 @@ export function VerifyEmail() {
       <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 px-8 py-6 text-xs text-[#8b918e] max-[800px]:text-[11px] max-[480px]:p-5">
         <span>Already verified?</span>
         <Link
-          className="flex items-center gap-[5px] font-bold text-[#42564b]!"
+          className="flex items-center gap-1.25 font-bold text-[#42564b]!"
           to="/login"
         >
           Sign in <ArrowRight size={15} aria-hidden="true" />
         </Link>
       </div>
 
-      <div className="m-auto flex w-[min(calc(100%_-_64px),432px)] shrink-0 flex-col gap-8 py-10 max-[480px]:w-[calc(100%_-_40px)] max-[480px]:gap-6 max-[480px]:py-8">
+      <div className="m-auto flex w-[min(calc(100%-64px),432px)] shrink-0 flex-col gap-8 py-10 max-[480px]:w-[calc(100%-40px)] max-[480px]:gap-6 max-[480px]:py-8">
         <div className="m-0 flex flex-col gap-2">
           <span className="m-0 block text-[10px] leading-[1.6] font-bold tracking-[1.5px] text-[#6d8373] uppercase">
             {verified ? "All set" : "One last step"}
@@ -217,7 +217,7 @@ export function VerifyEmail() {
                 />
               )}
               <div className="min-w-0 wrap-anywhere">
-                <strong className="mb-1 block text-[13px] leading-[1.5] font-[650] text-[#3a5142]">
+                <strong className="mb-1 block text-[13px] leading-normal font-[650] text-[#3a5142]">
                   {verified
                     ? "Email verified successfully"
                     : verificationError
@@ -269,7 +269,7 @@ export function VerifyEmail() {
                   </span>
 
                   <div className="min-w-0 wrap-anywhere">
-                    <strong className="mb-1 block text-[13px] leading-[1.5] font-[650] text-[#3a5142]">
+                    <strong className="mb-1 block text-[13px] leading-normal font-[650] text-[#3a5142]">
                       Check your inbox
                     </strong>
                     <p className="m-0 text-[13px] leading-[1.65] text-[#738076]">
@@ -311,10 +311,10 @@ export function VerifyEmail() {
                   {error}
                 </p>
               )}
-              <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 p-0 text-xs leading-[1.5] text-[#7e8981] max-[360px]:flex-col max-[360px]:items-start">
+              <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 p-0 text-xs leading-normal text-[#7e8981] max-[360px]:flex-col max-[360px]:items-start">
                 <span>Didn't receive an email?</span>
                 <button
-                  className="inline-flex min-h-9 shrink-0 items-center gap-1.5 border-0 bg-transparent px-0 py-2 text-[12px]! leading-[1.5]! font-bold! whitespace-nowrap text-[#42694e] underline-offset-[3px] enabled:hover:text-[#25382e] enabled:hover:underline focus-visible:rounded-[3px] focus-visible:outline-2 focus-visible:outline-offset-[5px] focus-visible:outline-[#6b8c78] disabled:cursor-not-allowed disabled:text-[#8c9990]"
+                  className="inline-flex min-h-9 shrink-0 items-center gap-1.5 border-0 bg-transparent px-0 py-2 text-[12px]! leading-normal! font-bold! whitespace-nowrap text-[#42694e] underline-offset-[3px] enabled:hover:text-[#25382e] enabled:hover:underline focus-visible:rounded-[3px] focus-visible:outline-2 focus-visible:outline-offset-[5px] focus-visible:outline-[#6b8c78] disabled:cursor-not-allowed disabled:text-[#8c9990]"
                   type="submit"
                   disabled={!email.trim() || isSending || isCoolingDown}
                 >

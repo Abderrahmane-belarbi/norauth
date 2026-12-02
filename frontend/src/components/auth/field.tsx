@@ -29,15 +29,15 @@ export default function Field({
   return (
     <label className="flex flex-col gap-2" htmlFor={id}>
       <span
-        className={`leading-[1.5] font-[650] text-[#38423d] ${size === "md" ? "text-[12px]" : "text-[11px]"}`}
+        className={`leading-normal font-[650] text-[#38423d] ${size === "md" ? "text-[12px]" : "text-[11px]"}`}
       >
         {label}
       </span>
       <span
-        className={`relative flex items-center rounded-lg border border-[#e5e9e6] bg-white transition-[border-color,box-shadow] duration-160 focus-within:border-[#6b8c78] focus-within:shadow-[0_0_0_3px_rgba(75,118,99,0.1)] ${size === "md" ? "h-12" : "h-[47px]"}`}
+        className={`relative flex items-center rounded-lg border border-[#e5e9e6] bg-white transition-[border-color,box-shadow] duration-160 focus-within:border-[#6b8c78] focus-within:shadow-[0_0_0_3px_rgba(75,118,99,0.1)] ${size === "md" ? "h-12" : "h-11.75"}`}
       >
         <input
-          className={`h-full w-full border-0 bg-transparent py-0 text-[#28322d] outline-0 placeholder:text-[#aab1ad] ${size === "md" ? "min-w-0 px-3.5 text-[14px]!" : "px-[13px] text-[12px]!"}`}
+          className={`h-full w-full border-0 bg-transparent py-0 text-[#28322d] outline-0 placeholder:text-[#aab1ad] ${size === "md" ? "min-w-0 px-3.5 text-[14px]!" : "px-3.25 text-[12px]!"}`}
           id={id}
           name={id}
           type={secret && visible ? "text" : type}
