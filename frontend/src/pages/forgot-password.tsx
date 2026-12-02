@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { ArrowLeft, ArrowRight, LoaderCircle, RefreshCw } from "lucide-react";
+import { ArrowRight, LoaderCircle, RefreshCw } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../store/auth.store";
 import Footer from "../components/auth/footer";
