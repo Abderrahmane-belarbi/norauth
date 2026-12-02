@@ -68,6 +68,12 @@ export default function ForgetPassword() {
 
   return (
     <section className="flex min-h-screen flex-col bg-white">
+      <div className="form-top">
+        <span>Reset your password?</span>
+        <Link to="/login">
+          Sign in <ArrowRight size={15} aria-hidden="true" />
+        </Link>
+      </div>
       <div className="m-auto w-[calc(100%-56px)] max-w-102.5 pt-5 pb-10.5 max-[800px]:w-[calc(100%-48px)] max-[800px]:py-9.5 max-[480px]:pt-7 max-[480px]:pb-8.75">
         <div className="mb-7.5">
           <h1 className="m-0 text-[32px] leading-[1.15] font-[650] tracking-[-1.35px] text-[#202724] max-[480px]:text-[29px]">
