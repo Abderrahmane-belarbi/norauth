@@ -10,6 +10,8 @@ export const useAuth = create<AuthStore>((set) => ({
   isLoading: false,
   fallback: undefined,
   data: undefined,
+  message: undefined,
+  error: undefined,
   register: async (name, email, password) => {
     set({ isLoading: true, fallback: undefined, data: undefined });
     try {
@@ -99,7 +101,7 @@ export const useAuth = create<AuthStore>((set) => ({
     const fallbackMessage =
       "Could not request a password reset. Please try again.";
     try {
-      set({ isLoading: true })
+      set({ isLoading: true });
       const res = await fetch(`${API_URL}/auth/forgot-password`, {
         method: "POST",
         headers: {
@@ -128,7 +130,49 @@ export const useAuth = create<AuthStore>((set) => ({
       });
       throw new Error(fallbackMessage);
     } finally {
-      set({ isLoading: false })
+      set({ isLoading: false });
+    }
+  },
+  resetPassword: async (token: string, newPassword: string) => {
+    set({
+      fallback: undefined,
+      data: undefined,
+      message: undefined,
+      error: undefined,
+    });
+    const fallbackMessage = "Password reset failed. Please try again.";
+    if (!token || !newPassword) return;
+    const targetToken = token.trim();
+    const targetPassword = newPassword.trim();
+    let data: any;
+    try {
+      set({ isLoading: true });
+      const res = await fetch(`${API_URL}/auth/reset-password`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          token: targetToken,
+          newPassword: targetPassword,
+        }),
+      });
+
+      data = await res.json();
+      if (!res.ok) {
+        const errorMessage = data.message ?? fallbackMessage;
+        throw new Error(errorMessage);
+      }
+      console.log("success in try data.message", data.message);
+      set({ message: data?.message });
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error ? error.message : fallbackMessage;
+      console.log("catch error", error);
+      set({ error: errorMessage });
+      throw new Error(errorMessage);
+    } finally {
+      set({ isLoading: false });
     }
   },
 }));
