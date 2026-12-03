@@ -1,10 +1,10 @@
 import { ArrowRight, CheckCircle2, ShieldCheck, X } from "lucide-react";
+import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Brand } from "../components/brand";
-import { useState, type FormEvent } from "react";
-import GoogleMark from "../components/svg/google-mark";
-import Footer from "../components/auth/footer";
 import Field from "../components/auth/field";
+import Footer from "../components/auth/footer";
+import GoogleMark from "../components/svg/google-mark";
 import { useAuth } from "../store/auth.store";
 
 export default function Login() {
@@ -28,41 +28,80 @@ export default function Login() {
   }
 
   return (
-    <section className="form-panel">
-      <div className="form-top">
+    <section className="flex min-h-dvh flex-col bg-white">
+      <div className="flex items-center justify-end gap-1.5 px-[4%] py-5 text-xs text-[#8b918e] max-[800px]:px-[7%] max-[800px]:py-6 max-[800px]:text-[11px] max-[480px]:px-6 max-[480px]:py-5">
         <span>Don't have an account?</span>
-        <Link to={"/register"}>
+        <Link
+          className="flex items-center gap-1.25 font-bold text-[#42564b]!"
+          to="/register"
+        >
           Create account
-          <ArrowRight size={15} />
+          <ArrowRight size={15} aria-hidden="true" />
         </Link>
       </div>
-      <div className="form-inner">
-        <Link to="/" className="mobile-brand">
-          <Brand />
+
+      <div className="m-auto w-[min(410px,calc(100%-56px))] py-5 pb-10 max-[800px]:w-[min(410px,calc(100%-48px))] max-[800px]:py-10 max-[480px]:w-[calc(100%-48px)] max-[480px]:pt-7 max-[480px]:pb-9">
+        <Link
+          to="/"
+          className="hidden max-[800px]:mb-8 max-[800px]:block"
+          aria-label="Northstar home"
+        >
+          <Brand className="max-[800px]:text-[19px]" />
         </Link>
-        <div className="form-heading">
-          <h1>Welcome back</h1>
-          <p className="subtitle">Enter your details to access your account.</p>
+
+        <div className="mb-8">
+          <h1 className="m-0 text-[32px] leading-[1.15] font-[650] tracking-[-1.35px] text-[#202724] max-[480px]:text-[29px]">
+            Welcome back
+          </h1>
+          <p className="m-0 mt-2 text-sm leading-[1.65] text-[#818b86]">
+            Enter your details to access your account.
+          </p>
         </div>
+
         {fallback?.message && (
-          <div className="feedback success" role="status">
-            <CheckCircle2 size={18} />
-            <div>{fallback.message}</div>
-          </div>
-        )}
-        {fallback?.error && (
-          <div className="feedback error" role="alert">
-            <X size={17} />
-            <div>
-              {fallback.error}
-              <button className="feedback-link" onClick={() => {}}>
-                Resend verification email
-              </button>
-            </div>
+          <div
+            className="-mt-2 mb-4 flex gap-2.5 rounded-[9px] border border-[#dfebe0] bg-[#f0f6f1] px-3.5 py-3 text-xs leading-[1.55] text-[#456d50]"
+            role="status"
+          >
+            <CheckCircle2
+              size={18}
+              className="mt-px flex-none"
+              aria-hidden="true"
+            />
+            <div className="min-w-0 wrap-anywhere">{fallback.message}</div>
           </div>
         )}
 
-        <form onSubmit={submit} className="auth-form">
+        {fallback?.error && (
+          <div
+            className="-mt-2 mb-4 flex gap-2.5 rounded-[9px] border border-[#f1ded9] bg-[#fff4f2] px-3.5 py-3 text-xs leading-[1.55] text-[#a84e44]"
+            role="alert"
+          >
+            <X size={17} className="mt-px flex-none" aria-hidden="true" />
+            <div className="min-w-0 wrap-anywhere">{fallback.error}</div>
+          </div>
+        )}
+
+        <button
+          className="flex h-12 w-full items-center justify-center gap-3 rounded-[9px] border border-[#e5e9e6] bg-white text-[13px] font-semibold text-[#303936] transition-[background,border-color] duration-180 hover:border-[#cbd5ce] hover:bg-[#f7f9f7] focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-[rgba(75,118,99,0.35)] disabled:cursor-wait disabled:opacity-65"
+          type="button"
+          onClick={() =>
+            window.location.assign(
+              `${import.meta.env.VITE_API_URL}/auth/google`,
+            )
+          }
+          disabled={isLoading}
+        >
+          <GoogleMark /> Continue with Google
+        </button>
+
+        <div className="my-6 flex items-center gap-3.5 text-[11px] text-[#a2aaa5]">
+          <span className="h-px flex-1 bg-[#edf0ee]" aria-hidden="true" />
+          <span>or continue with email</span>
+          <span className="h-px flex-1 bg-[#edf0ee]" aria-hidden="true" />
+        </div>
+
+        <form onSubmit={submit} className="flex flex-col gap-4">
           <Field
             label="Email address"
             id="email"
@@ -71,6 +110,7 @@ export default function Login() {
             value={email}
             onChange={setEmail}
             autoComplete="email"
+            size="md"
           />
           <Field
             label="Password"
@@ -80,30 +120,56 @@ export default function Login() {
             value={password}
             onChange={setPassword}
             autoComplete="current-password"
+            size="md"
           />
-          <div className="forgot-line">
-            <Link to="/forgot-password">Forgot password?</Link>
+
+          <div className="-mt-2 flex justify-end">
+            <Link
+              className="text-xs font-[650] text-[#526f5d]"
+              to="/forgot-password"
+            >
+              Forgot password?
+            </Link>
           </div>
-          <button className="primary-button" disabled={isLoading}>
-            {isLoading ? "Signing in…" : "Sign in"} <ArrowRight size={17} />
+
+          <button
+            className="flex h-12 items-center justify-center gap-3 rounded-[9px] border-0 bg-[#25382e] text-[13px] font-[650] text-white transition-[background,transform] duration-180 hover:-translate-y-px hover:bg-[#344c3e] focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-[rgba(75,118,99,0.35)] disabled:cursor-wait disabled:opacity-65"
+            type="submit"
+            disabled={isLoading}
+          >
+            {isLoading ? "Signing in…" : "Sign in"}
+            <ArrowRight size={17} aria-hidden="true" />
           </button>
         </form>
-        <div className="divider">
-          <span>or continue with email</span>
-        </div>
-        <button className="google-button" onClick={() => {}}>
-          <GoogleMark /> Continue with Google
-        </button>
-        <p className="form-legal">
-          By continuing, you agree to our <a href="#terms">Terms</a> and{" "}
-          <a href="#privacy">Privacy Policy</a>.
+
+        <p className="mx-auto mt-4 mb-0 max-w-82.5 text-center text-[11px] leading-[1.6] text-[#a0a8a3]">
+          By continuing, you agree to our{" "}
+          <a
+            className="text-[#5e7568] underline decoration-1 underline-offset-2"
+            href="#terms"
+          >
+            Terms
+          </a>{" "}
+          and{" "}
+          <a
+            className="text-[#5e7568] underline decoration-1 underline-offset-2"
+            href="#privacy"
+          >
+            Privacy Policy
+          </a>
+          .
         </p>
 
-        <div className="trust-note">
-          <ShieldCheck size={15} />
-          <span>Your information is protected with end-to-end security.</span>
+        <div className="mt-3 flex items-center justify-center gap-2 text-[11px] text-[#a0a9a3]">
+          <ShieldCheck
+            size={15}
+            className="text-[#82988a]"
+            aria-hidden="true"
+          />
+          <span>For your security, sign out on shared devices.</span>
         </div>
       </div>
+
       <Footer />
     </section>
   );

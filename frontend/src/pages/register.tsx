@@ -46,7 +46,7 @@ export function Register() {
       </div>
       <div className="form-inner">
         <Link to="/login" className="mobile-brand">
-          <Brand />
+          <Brand className="max-[800px]:text-[19px]" />
         </Link>
         <div className="form-heading">
           <h1>Create your account</h1>

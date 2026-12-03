@@ -111,37 +111,12 @@ button {
   flex-direction: column
 }
 
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: -.7px;
-  width: max-content
-}
-
-.brand-mark {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  background: #263a30;
-  color: #e3eee7;
-  border-radius: 11px
-}
-
-.brand-dot {
-  color: #75917e
-}
-
 .visual-copy {
   margin-top: auto;
   margin-bottom: 38px
 }
 
-.visual-kicker,
-.eyebrow {
+.visual-kicker {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -314,19 +289,7 @@ button {
   margin-bottom: 30px
 }
 
-.heading-icon {
-  width: 42px;
-  height: 42px;
-  border-radius: 13px;
-  background: #edf2ee;
-  display: grid;
-  place-items: center;
-  color: #567965;
-  margin-bottom: 21px
-}
-
-.form-heading h1,
-.auth-card h1 {
+.form-heading h1 {
   font-size: 32px;
   line-height: 1.15;
   letter-spacing: -1.35px;
@@ -342,80 +305,21 @@ button {
   margin: 9px 0 0
 }
 
-.google-button,
-.secondary-button {
-  width: 100%;
-  height: 49px;
-  border: 1px solid #e5e9e6;
-  background: #fff;
-  border-radius: 9px;
-  color: #303936;
-  font-size: 13px;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 11px;
-  transition: background .18s, border .18s
-}
-
-.google-button:hover,
-.secondary-button:hover {
-  background: #f7f9f7;
-  border-color: #cbd5ce
-}
-
-.google-button:disabled,
 .feedback-actions button:disabled {
   opacity: .65;
   cursor: wait
 }
 
-.google-button:focus-visible,
 .primary-button:focus-visible,
 .feedback-actions button:focus-visible {
   outline: 3px solid rgba(75, 118, 99, .35);
   outline-offset: 3px
 }
 
-.google-mark {
-  width: 17px;
-  height: 17px
-}
-
-.divider {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  color: #a2aaa5;
-  font-size: 10px;
-  margin: 25px 0
-}
-
-.divider:before,
-.divider:after {
-  content: "";
-  height: 1px;
-  background: #edf0ee;
-  flex: 1
-}
-
 .auth-form {
   display: flex;
   flex-direction: column;
   gap: 17px
-}
-
-.forgot-line {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: -8px
-}
-
-.forgot-line a {
-  color: #526f5d;
-  font-size: 11px;
-  font-weight: 650
 }
 
 .primary-button {
@@ -443,21 +347,6 @@ button {
   cursor: wait
 }
 
-.form-legal {
-  font-size: 10px;
-  line-height: 1.6;
-  text-align: center;
-  color: #a0a8a3;
-  margin: 5px auto 0;
-  max-width: 330px
-}
-
-.form-legal a {
-  color: #5e7568;
-  text-decoration: underline;
-  text-underline-offset: 2px
-}
-
 .trust-note {
   display: flex;
   justify-content: center;
@@ -470,24 +359,6 @@ button {
 
 .trust-note svg {
   color: #82988a
-}
-
-.page-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 21px 8.5%;
-  color: #a1a9a4;
-  font-size: 10px
-}
-
-.page-footer div {
-  display: flex;
-  gap: 18px
-}
-
-.page-footer a:hover {
-  color: #506b5b
 }
 
 .feedback {
@@ -525,8 +396,7 @@ button {
 }
 
 .feedback-actions button,
-.feedback-actions a,
-.feedback-link {
+.feedback-actions a {
   padding: 0;
   border: 0;
   background: none;
@@ -545,190 +415,8 @@ button {
   text-underline-offset: 2px
 }
 
-.feedback-link {
-  display: flex
-}
-
-.back-link {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  color: #65776b;
-  font-size: 11px;
-  font-weight: 600;
-  margin: 2px auto 0
-}
-
-.button-link {
-  border: 0;
-  background: none
-}
-
-.token-note {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 15px;
-  border: 1px solid #e7ece8;
-  border-radius: 10px;
-  background: #fafcfb;
-  color: #69766e;
-  font-size: 12px;
-  line-height: 1.55;
-  margin-bottom: 2px
-}
-
-.token-note-icon {
-  display: grid;
-  place-items: center;
-  width: 35px;
-  height: 35px;
-  flex: none;
-  border-radius: 10px;
-  background: #eaf0eb;
-  color: #5b7b66
-}
-
 .mobile-brand {
   display: none
-}
-
-.auth-wrap {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 46px 24px 22px;
-  background: radial-gradient(ellipse at 50% 20%, #f0f4f0 0, transparent 48%), #f8f9f8
-}
-
-.auth-wrap>.brand {
-  margin-bottom: 46px
-}
-
-.auth-card {
-  width: min(100%, 460px);
-  padding: 38px;
-  border: 1px solid #e7ebe8;
-  border-radius: 17px;
-  background: #fff;
-  box-shadow: 0 16px 55px rgba(40, 55, 46, .055)
-}
-
-.auth-card h1 {
-  margin-top: 19px
-}
-
-.auth-card .primary-button {
-  margin-top: 28px
-}
-
-.link-button {
-  width: 100%
-}
-
-.account-wrap {
-  padding-top: 40px
-}
-
-.account-wrap>.brand {
-  margin-bottom: 32px
-}
-
-.account-card {
-  width: min(100%, 520px)
-}
-
-.profile-hero {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  padding: 19px 0;
-  border-bottom: 1px solid #edf0ee;
-  margin-top: 24px
-}
-
-.avatar {
-  width: 48px;
-  height: 48px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: #e7eee8;
-  color: #486650;
-  font-family: Georgia, serif;
-  font-size: 16px
-}
-
-.profile-hero>div:nth-child(2) {
-  display: flex;
-  flex-direction: column;
-  gap: 4px
-}
-
-.profile-hero strong {
-  font-size: 13px
-}
-
-.profile-hero>div:nth-child(2) span {
-  font-size: 11px;
-  color: #8b9690
-}
-
-.verified-pill {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  margin-left: auto;
-  padding: 6px 9px;
-  border-radius: 20px;
-  background: #edf5ee;
-  color: #4f7859;
-  font-size: 10px;
-  font-weight: 650
-}
-
-.profile-list {
-  padding: 7px 0
-}
-
-.profile-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 13px 0;
-  font-size: 12px;
-  border-bottom: 1px solid #f0f2f1
-}
-
-.profile-row:last-child {
-  border: 0
-}
-
-.profile-row span {
-  color: #89928d
-}
-
-.profile-row strong {
-  color: #354039;
-  font-weight: 600;
-  text-align: right
-}
-
-.signout {
-  margin-top: 16px
-}
-
-.demo-caption {
-  text-align: center;
-  color: #a0a8a3;
-  font-size: 10px;
-  margin: 14px 0 0
-}
-
-.account-wrap>.page-footer {
-  width: min(100%, 620px)
 }
 
 @media(max-width:800px) {
@@ -758,14 +446,6 @@ button {
     margin-bottom: 40px
   }
 
-  .mobile-brand .brand {
-    font-size: 19px
-  }
-
-  .page-footer {
-    padding: 18px 7%
-  }
-
   .form-top {
     font-size: 11px
   }
@@ -783,27 +463,6 @@ button {
 
   .form-heading h1 {
     font-size: 29px
-  }
-
-  .page-footer {
-    flex-direction: column;
-    gap: 12px
-  }
-
-  .auth-wrap {
-    padding: 30px 18px 18px
-  }
-
-  .auth-card {
-    padding: 27px 22px
-  }
-
-  .account-card {
-    padding: 27px 20px
-  }
-
-  .profile-row {
-    font-size: 11px
   }
 
   .trust-note {
