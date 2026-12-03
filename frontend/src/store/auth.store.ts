@@ -64,7 +64,12 @@ export const useAuth = create<AuthStore>((set) => ({
   login: async (email: string, password: string) => {
     const fallbackMessage = "Login failed. Please try again.";
     try {
-      set({ isLoading: true, fallback: undefined, data: undefined, session: { status: "authenticating", user: null } });
+      set({
+        isLoading: true,
+        fallback: undefined,
+        data: undefined,
+        session: { status: "authenticating", user: null },
+      });
       const res = await fetch(`${API_URL}/auth/login`, {
         method: "POST",
         headers: {
@@ -87,11 +92,23 @@ export const useAuth = create<AuthStore>((set) => ({
     } catch (error) {
       const errorMessage =
         error instanceof Error ? error.message : fallbackMessage;
-      set({ 
+      set({
         session: { status: "unauthenticated", user: null },
-        fallback: { error: errorMessage }
-       });
+        fallback: { error: errorMessage },
+      });
       throw new Error(errorMessage);
+    } finally {
+      set({ isLoading: false });
+    }
+  },
+  googleLogin: async () => {
+    set({ isLoading: true, fallback: undefined, session: undefined });
+    try {
+      window.location.href = `${API_URL}/auth/google`;
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error ? error.message : "Google login failed";
+      set({ fallback: { error: errorMessage } });
     } finally {
       set({ isLoading: false });
     }

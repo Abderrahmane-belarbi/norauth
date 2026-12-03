@@ -8,7 +8,7 @@ import GoogleMark from "../components/svg/google-mark";
 import { useAuth } from "../store/auth.store";
 
 export default function Login() {
-  const { login, isLoading, fallback, session } = useAuth();
+  const { login, isLoading, fallback, session, googleLogin } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -85,11 +85,7 @@ export default function Login() {
         <button
           className="flex h-12 w-full items-center justify-center gap-3 rounded-[9px] border border-[#e5e9e6] bg-white text-[13px] font-semibold text-[#303936] transition-[background,border-color] duration-180 hover:border-[#cbd5ce] hover:bg-[#f7f9f7] focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-[rgba(75,118,99,0.35)] disabled:cursor-wait disabled:opacity-65"
           type="button"
-          onClick={() =>
-            window.location.assign(
-              `${import.meta.env.VITE_API_URL}/auth/google`,
-            )
-          }
+          onClick={googleLogin}
           disabled={isLoading}
         >
           <GoogleMark /> Continue with Google
