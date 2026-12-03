@@ -1,13 +1,6 @@
-import {
-  AlertCircle,
-  ArrowRight,
-  CheckCircle2,
-  LoaderCircle,
-  ShieldCheck,
-  X,
-} from "lucide-react";
+import { ArrowRight, CheckCircle2, LoaderCircle, X } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, redirect, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import Field from "../components/auth/field";
 import Footer from "../components/auth/footer";
 import { useAuth } from "../store/auth.store";
@@ -25,7 +18,7 @@ export default function ResetPassword() {
   useEffect(() => {
     const targetToken = search.get("token");
     setToken(targetToken);
-    if(!targetToken) {
+    if (!targetToken) {
       navigate("/forgot-password");
     }
     console.log(targetToken);
@@ -74,63 +67,83 @@ export default function ResetPassword() {
           </p>
         </div>
 
-        {isLoading ? (
+        {isLoading && !fallback ? (
           <div className="flex min-w-0 flex-col gap-4">
             <div
               className="flex items-start gap-3 rounded-xl border border-[#e3ebe5] bg-[#f8faf7] p-5 text-[#52705a] max-[480px]:p-4"
-              role={fallback?.error ? "alert" : "status"}
-              aria-live={fallback?.error ? "assertive" : "polite"}
               aria-atomic="true"
             >
-              {fallback?.message ? (
-                <CheckCircle2
-                  size={20}
-                  className="mt-0.5 flex-none"
-                  aria-hidden="true"
-                />
-              ) : fallback?.error ? (
-                <X size={20} className="mt-0.5 flex-none" aria-hidden="true" />
-              ) : (
-                <LoaderCircle
-                  size={20}
-                  className="mt-0.5 flex-none animate-spin motion-reduce:animate-none"
-                  aria-hidden="true"
-                />
-              )}
+              <LoaderCircle
+                size={20}
+                className="mt-0.5 flex-none animate-spin motion-reduce:animate-none"
+                aria-hidden="true"
+              />
               <div className="min-w-0 wrap-anywhere">
                 <strong className="mb-1 block text-[13px] leading-normal font-[650] text-[#3a5142]">
-                  {fallback?.message
-                    ? "Password reset successfully"
-                    : fallback?.error
-                      ? "We couldn't reset your password"
-                      : "Checking your link…"}
+                  Checking your link…
                 </strong>
                 <p className="m-0 text-[13px] leading-[1.65] text-[#738076]">
-                  {fallback?.message
-                    ? fallback?.message
-                    : fallback?.error || "This should only take a few seconds."}
+                  This should only take a few seconds.
                 </p>
               </div>
             </div>
-            {fallback?.message ? (
-              <Link className={primaryButtonClassName} to="/login">
-                Continue to sign in
-                <ArrowRight size={17} aria-hidden="true" />
-              </Link>
-            ) : fallback?.error ? (
-              <Link
-                className={primaryButtonClassName}
-                to="/verify-email"
-                state={{ token }}
-              >
-                Request a new link
-                <ArrowRight size={17} aria-hidden="true" />
-              </Link>
-            ) : (
-              <button className={primaryButtonClassName} type="button" disabled>
-                Resetting password…
-              </button>
-            )}
+            <button className={primaryButtonClassName} type="button" disabled>
+              Resetting password…
+            </button>
+          </div>
+        ) : fallback?.message ? (
+          <div className="flex min-w-0 flex-col gap-4">
+            <div
+              className="flex items-start gap-3 rounded-xl border border-[#e3ebe5] bg-[#f8faf7] p-5 text-[#52705a] max-[480px]:p-4"
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+            >
+              <CheckCircle2
+                size={20}
+                className="mt-0.5 flex-none"
+                aria-hidden="true"
+              />
+              <div className="min-w-0 wrap-anywhere">
+                <strong className="mb-1 block text-[13px] leading-normal font-[650] text-[#3a5142]">
+                  Password reset successfully
+                </strong>
+                <p className="m-0 text-[13px] leading-[1.65] text-[#738076]">
+                  {fallback.message}
+                </p>
+              </div>
+            </div>
+            <Link className={primaryButtonClassName} to="/login">
+              Continue to sign in
+              <ArrowRight size={17} aria-hidden="true" />
+            </Link>
+          </div>
+        ) : fallback?.error ? (
+          <div className="flex min-w-0 flex-col gap-4">
+            <div
+              className="flex items-start gap-3 rounded-xl border border-[#e3ebe5] bg-[#f8faf7] p-5 text-[#52705a] max-[480px]:p-4"
+              role="alert"
+              aria-live="assertive"
+              aria-atomic="true"
+            >
+              <X size={20} className="mt-0.5 flex-none" aria-hidden="true" />
+              <div className="min-w-0 wrap-anywhere">
+                <strong className="mb-1 block text-[13px] leading-normal font-[650] text-[#3a5142]">
+                  We couldn't reset your password
+                </strong>
+                <p className="m-0 text-[13px] leading-[1.65] text-[#738076]">
+                  {fallback.error}
+                </p>
+              </div>
+            </div>
+            <Link
+              className={primaryButtonClassName}
+              to="/verify-email"
+              state={{ token }}
+            >
+              Request a new link
+              <ArrowRight size={17} aria-hidden="true" />
+            </Link>
           </div>
         ) : (
           <form onSubmit={onSubmit} className="flex min-w-0 flex-col gap-4">
