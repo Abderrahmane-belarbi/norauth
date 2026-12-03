@@ -157,7 +157,17 @@ export async function loginHandler(req: Request, res: Response) {
       },
     });
     setTokenCookie("refresh", res, refreshToken);
-    return res.status(200).json({ message: "Login successful" });
+    return res.status(200).json({
+      message: "Login successful",
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        picture: user.picture,
+        role: user.role,
+        emailVerified: Boolean(user.emailVerified),
+      },
+    });
   } catch (error) {
     console.error("Login error:", error);
     return res.status(500).json({ message: `Internal server error` });

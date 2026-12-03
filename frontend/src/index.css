@@ -365,6 +365,19 @@ button {
   border-color: #cbd5ce
 }
 
+.google-button:disabled,
+.feedback-actions button:disabled {
+  opacity: .65;
+  cursor: wait
+}
+
+.google-button:focus-visible,
+.primary-button:focus-visible,
+.feedback-actions button:focus-visible {
+  outline: 3px solid rgba(75, 118, 99, .35);
+  outline-offset: 3px
+}
+
 .google-mark {
   width: 17px;
   height: 17px

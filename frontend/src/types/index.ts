@@ -37,6 +37,7 @@ export type AuthStore = {
   register: (name: string, email: string, password: string) => Promise<string>;
   verifyEmail: (token: string) => Promise<string>;
   resendVerificationEmail: (email: string) => Promise<VerificationEmailResult>;
+  login: (email: string, password: string) => Promise<void>;
   forgetPassword: (email: string) => Promise<string>
   resetPassword: (token: string, newPassword: string) => Promise<void>
 }

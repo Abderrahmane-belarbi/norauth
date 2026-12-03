@@ -61,6 +61,41 @@ export const useAuth = create<AuthStore>((set) => ({
     verificationRequests.set(token, request);
     return request;
   },
+  login: async (email: string, password: string) => {
+    const fallbackMessage = "Login failed. Please try again.";
+    try {
+      set({ isLoading: true, fallback: undefined, data: undefined, session: { status: "authenticating", user: null } });
+      const res = await fetch(`${API_URL}/auth/login`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        // critical for cookie-based auth across frontend/backend origins
+        // when browser must accept Set-Cookie from backend response like /verify-email, /login
+        // browser must send existing cookie to backend like /check-auth, /logout or any protected routes
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.message ?? fallbackMessage);
+      }
+      set({
+        session: { status: "authenticated", user: data.user },
+        fallback: { message: data.message },
+      });
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error ? error.message : fallbackMessage;
+      set({ 
+        session: { status: "unauthenticated", user: null },
+        fallback: { error: errorMessage }
+       });
+      throw new Error(errorMessage);
+    } finally {
+      set({ isLoading: false });
+    }
+  },
   resendVerificationEmail: async (email: string) => {
     set({ isLoading: true, data: undefined });
     try {
@@ -96,7 +131,7 @@ export const useAuth = create<AuthStore>((set) => ({
   },
   forgetPassword: async (email: string) => {
     const fallbackMessage =
-    "Could not request a password reset. Please try again.";
+      "Could not request a password reset. Please try again.";
     try {
       set({ isLoading: true, fallback: undefined, data: undefined });
       const res = await fetch(`${API_URL}/auth/forgot-password`, {

@@ -1,45 +1,30 @@
-import {
-  ArrowRight,
-  CheckCircle2,
-  ShieldCheck,
-  X,
-} from "lucide-react";
+import { ArrowRight, CheckCircle2, ShieldCheck, X } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { Brand } from "../components/brand";
 import { useState, type FormEvent } from "react";
 import GoogleMark from "../components/svg/google-mark";
 import Footer from "../components/auth/footer";
 import Field from "../components/auth/field";
+import { useAuth } from "../store/auth.store";
 
 export default function Login() {
+  const { login, isLoading, fallback, session } = useAuth();
   const navigate = useNavigate();
-  const [notice, setNotice] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  function googleSignIn() {
-    setNotice("Demo sign-in complete. Redirecting to your account…");
-    window.setTimeout(() => {
-      sessionStorage.setItem("northstar-demo-session", "1");
-      navigate("/auth/complete");
-    }, 500);
-  }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setError("");
-    setNotice("");
-    setBusy(true);
-    window.setTimeout(() => {
-      setBusy(false);
-      if (email.toLowerCase().includes("unverified")) {
-        setError("Please verify your email address before signing in.");
-        return;
-      }
-      sessionStorage.setItem("northstar-demo-session", "1");
-      navigate("/account");
-    }, 550);
+    try {
+      await login(email, password);
+      console.log("Login successful:", session);
+      window.setTimeout(() => {
+        navigate("/");
+      }, 1000);
+    } catch (error) {
+      console.log("Login error:", error);
+      console.log("Fallback error:", fallback?.error);
+    }
   }
 
   return (
@@ -59,35 +44,24 @@ export default function Login() {
           <h1>Welcome back</h1>
           <p className="subtitle">Enter your details to access your account.</p>
         </div>
-        {notice && (
+        {fallback?.message && (
           <div className="feedback success" role="status">
             <CheckCircle2 size={18} />
-            <div>{notice}</div>
+            <div>{fallback.message}</div>
           </div>
         )}
-        {error && (
+        {fallback?.error && (
           <div className="feedback error" role="alert">
             <X size={17} />
             <div>
-              {error}
-              <button
-                className="feedback-link"
-                onClick={() =>
-                  setNotice("A fresh verification link has been sent.")
-                }
-              >
+              {fallback.error}
+              <button className="feedback-link" onClick={() => {}}>
                 Resend verification email
               </button>
             </div>
           </div>
         )}
 
-        <button className="google-button" onClick={googleSignIn}>
-          <GoogleMark /> Continue with Google
-        </button>
-        <div className="divider">
-          <span>or continue with email</span>
-        </div>
         <form onSubmit={submit} className="auth-form">
           <Field
             label="Email address"
@@ -110,10 +84,16 @@ export default function Login() {
           <div className="forgot-line">
             <Link to="/forgot-password">Forgot password?</Link>
           </div>
-          <button className="primary-button" disabled={busy}>
-            {busy ? "Signing in…" : "Sign in"} <ArrowRight size={17} />
+          <button className="primary-button" disabled={isLoading}>
+            {isLoading ? "Signing in…" : "Sign in"} <ArrowRight size={17} />
           </button>
         </form>
+        <div className="divider">
+          <span>or continue with email</span>
+        </div>
+        <button className="google-button" onClick={() => {}}>
+          <GoogleMark /> Continue with Google
+        </button>
         <p className="form-legal">
           By continuing, you agree to our <a href="#terms">Terms</a> and{" "}
           <a href="#privacy">Privacy Policy</a>.
