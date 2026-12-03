@@ -95,11 +95,10 @@ export const useAuth = create<AuthStore>((set) => ({
     }
   },
   forgetPassword: async (email: string) => {
-    set({ isLoading: true, fallback: undefined, data: undefined });
     const fallbackMessage =
-      "Could not request a password reset. Please try again.";
+    "Could not request a password reset. Please try again.";
     try {
-      set({ isLoading: true });
+      set({ isLoading: true, fallback: undefined, data: undefined });
       const res = await fetch(`${API_URL}/auth/forgot-password`, {
         method: "POST",
         headers: {
