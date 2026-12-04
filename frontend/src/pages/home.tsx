@@ -3,19 +3,23 @@ import { useAuth } from "../store/auth.store";
 import { useNavigate } from "react-router-dom";
 
 export default function Home() {
-  const { getUserProfile, fallback, isLoading, session } = useAuth();
+  const { protectedRequest, fallback, isLoading, session } = useAuth();
   const navigate = useNavigate();
   useEffect(() => {
     async function init() {
       try {
-        await getUserProfile();
-        console.log("Session status:", session?.status);
+        await protectedRequest("/users/me", { method: "GET" });
       } catch {
         console.log("fallback?.error:", fallback?.error);
       }
     }
     init();
   }, []);
+  useEffect(() => {
+    if (session?.status === "unauthenticated") {
+      navigate("/login");
+    }
+  }, [session?.status]);
   return (
     <div>
       <h1>User Profile</h1>

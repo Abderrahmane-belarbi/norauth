@@ -230,7 +230,7 @@ export const useAuth = create<AuthStore>((set) => ({
         data: undefined,
         session: { status: "authenticating", user: null },
       });
-      const res = await fetch(`${API_URL}/me`, {
+      const res = await fetch(`${API_URL}/users/me`, {
         method: "GET",
         credentials: "include",
       });
@@ -257,7 +257,12 @@ export const useAuth = create<AuthStore>((set) => ({
   protectedRequest: async (route: string, options: RequestInit) => {
     const fallbackMessage = "Request failed. Please try again.";
     try {
-      set({ isLoading: true, fallback: undefined, data: undefined });
+      set({
+        isLoading: true,
+        fallback: undefined,
+        data: undefined,
+        session: { status: "authenticating", user: null },
+      });
       let res = await fetch(`${API_URL}${route}`, {
         credentials: "include",
         ...options,
@@ -274,6 +279,9 @@ export const useAuth = create<AuthStore>((set) => ({
           method: "POST",
           credentials: "include",
         });
+        console.log("Refresh token response status:", refresh.status);
+        const refreshData = await refresh.json();
+        console.log("Refresh token response data:", refreshData);
         if (refresh.ok) {
           res = await fetch(`${API_URL}${route}`, {
             credentials: "include",
@@ -287,12 +295,18 @@ export const useAuth = create<AuthStore>((set) => ({
       if (!res.ok) {
         throw new Error(data.message ?? fallbackMessage);
       }
-      set({ data });
+      set({
+        fallback: { message: data.message },
+        session: { status: "authenticated", user: data.user },
+      });
       return data;
     } catch (error) {
       const errorMessage =
         error instanceof Error ? error.message : fallbackMessage;
-      set({ fallback: { error: errorMessage } });
+      set({
+        fallback: { error: errorMessage },
+        session: { status: "unauthenticated", user: null },
+      });
       throw new Error(errorMessage);
     } finally {
       set({ isLoading: false });
