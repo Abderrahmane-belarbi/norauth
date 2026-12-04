@@ -39,6 +39,10 @@ export type AuthStore = {
   resendVerificationEmail: (email: string) => Promise<VerificationEmailResult>;
   login: (email: string, password: string) => Promise<void>;
   googleLogin: () => Promise<void>;
-  forgetPassword: (email: string) => Promise<string>
-  resetPassword: (token: string, newPassword: string) => Promise<void>
+  forgetPassword: (email: string) => Promise<string>;
+  resetPassword: (token: string, newPassword: string) => Promise<void>;
+  logout: () => Promise<void>;
+  checkAuth: () => Promise<void>;
+  protectedRequest: (route: string, options: RequestInit) => Promise<any>;
+  getUserProfile: () => Promise<void>;
 }

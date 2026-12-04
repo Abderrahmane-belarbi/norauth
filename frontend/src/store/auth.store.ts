@@ -221,4 +221,139 @@ export const useAuth = create<AuthStore>((set) => ({
       set({ isLoading: false });
     }
   },
+  getUserProfile: async () => {
+    const fallbackMessage = "Could not fetch user profile. Please try again.";
+    try {
+      set({
+        isLoading: true,
+        fallback: undefined,
+        data: undefined,
+        session: { status: "authenticating", user: null },
+      });
+      const res = await fetch(`${API_URL}/me`, {
+        method: "GET",
+        credentials: "include",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.message ?? fallbackMessage);
+      }
+      set({
+        session: { status: "authenticated", user: data.user },
+        fallback: { message: data.message },
+      });
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error ? error.message : fallbackMessage;
+      set({
+        fallback: { error: errorMessage },
+        session: { status: "unauthenticated", user: null },
+      });
+      throw new Error(errorMessage);
+    } finally {
+      set({ isLoading: false });
+    }
+  },
+  protectedRequest: async (route: string, options: RequestInit) => {
+    const fallbackMessage = "Request failed. Please try again.";
+    try {
+      set({ isLoading: true, fallback: undefined, data: undefined });
+      let res = await fetch(`${API_URL}${route}`, {
+        credentials: "include",
+        ...options,
+      });
+      console.log("Protected request response status:", res.status);
+      const resData = await res.json();
+      if (!res.ok) {
+        console.log("Protected request error data:", resData);
+      } else {
+        console.log("everything is ok");
+      }
+      if (res.status === 401) {
+        const refresh = await fetch(`${API_URL}/auth/refresh-token`, {
+          method: "POST",
+          credentials: "include",
+        });
+        if (refresh.ok) {
+          res = await fetch(`${API_URL}${route}`, {
+            credentials: "include",
+            ...options,
+          });
+        } else {
+          throw new Error("Session expired. Please log in again.");
+        }
+      }
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.message ?? fallbackMessage);
+      }
+      set({ data });
+      return data;
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error ? error.message : fallbackMessage;
+      set({ fallback: { error: errorMessage } });
+      throw new Error(errorMessage);
+    } finally {
+      set({ isLoading: false });
+    }
+  },
+  logout: async () => {
+    const fallbackMessage = "Logout failed. Please try again.";
+    try {
+      set({ isLoading: true, fallback: undefined, data: undefined });
+      const res = await fetch(`${API_URL}/auth/logout`, {
+        method: "POST",
+        credentials: "include",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.message ?? fallbackMessage);
+      }
+      set({
+        session: { status: "unauthenticated", user: null },
+        fallback: { message: data.message },
+      });
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error ? error.message : fallbackMessage;
+      set({ fallback: { error: errorMessage } });
+      throw new Error(errorMessage);
+    } finally {
+      set({ isLoading: false });
+    }
+  },
+  checkAuth: async () => {
+    const fallbackMessage = "Check auth failed. Please try again.";
+    try {
+      set({
+        isLoading: true,
+        fallback: undefined,
+        data: undefined,
+        session: { status: "authenticating", user: null },
+      });
+      const res = await fetch(`${API_URL}/auth/check-auth`, {
+        method: "GET",
+        credentials: "include",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.message ?? fallbackMessage);
+      }
+      set({
+        session: { status: "authenticated", user: data.user },
+        fallback: { message: data.message },
+      });
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error ? error.message : fallbackMessage;
+      set({
+        session: { status: "unauthenticated", user: null },
+        fallback: { error: errorMessage },
+      });
+      throw new Error(errorMessage);
+    } finally {
+      set({ isLoading: false });
+    }
+  },
 }));

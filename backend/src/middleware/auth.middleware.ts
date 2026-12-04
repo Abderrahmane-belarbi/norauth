@@ -9,6 +9,7 @@ export async function authenticate(
   next: NextFunction,
 ) {
   const token = extractAccessToken(req);
+  console.log("Extracted token:", token);
   if (!token) return res.status(401).json({ message: "Unauthorized" });
   try {
     const payload = verifyToken("access", token!);

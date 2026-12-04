@@ -5,13 +5,14 @@ import { Register } from './pages/register'
 import ForgotPassword from './pages/forgot-password'
 import { VerifyEmail } from './pages/verify-email'
 import ResetPassword from './pages/reset-password'
+import Home from './pages/home'
 
 function App() {
 
   return (
     <Routes>
       <Route element={<MainLayout />}>
-        <Route index element={<section className="form-panel">Home</section>} />
+        <Route index element={<Home />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/verify-email" element={<VerifyEmail />} />

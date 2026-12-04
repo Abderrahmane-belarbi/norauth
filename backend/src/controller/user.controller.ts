@@ -2,11 +2,11 @@ import { Request, Response } from "express";
 import { prisma } from "../lib/prisma";
 
 export async function getUserProfile(req: Request, res: Response) {
-  const email = await req.body.email;
-  console.log("Email from request body:", email);
+  const userId = req.user?.id;
+  console.log("User ID from request:", userId);
   try {
-    const user = await prisma.user.findUnique({ where: { email } });
-    return res.status(200).json({ message: "User profile", data: user });
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    return res.status(200).json({ message: "User profile", user });
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : "Unknown error";
     console.error(errorMessage);
