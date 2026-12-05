@@ -9,8 +9,10 @@ import { useAuth } from "../store/auth.store";
 export function Register() {
   const navigate = useNavigate();
   const { isLoading, register } = useAuth();
-  const [notice, setNotice] = useState("");
-  const [error, setError] = useState("");
+  const feedback = useAuth((state) => state.fallback?.scope === "register" ? state.fallback : undefined);
+  const [validationError, setError] = useState("");
+  const error = validationError || feedback?.error;
+  const notice = !error && feedback?.message;
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -19,19 +21,14 @@ export function Register() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
-    setNotice("");
     if (password !== confirm) {
       setError("Your passwords don’t match. Please try again.");
       return;
     }
     try {
-      const message = await register(name, email, password);
-      setNotice(message);
-      // navigate
-    } catch (error) {
-      const errMessage =
-        error instanceof Error ? error.message : "Error Register";
-      setError(errMessage);
+      await register(name, email, password);
+    } catch {
+      // The register action supplies the scoped error.
     }
   }
 

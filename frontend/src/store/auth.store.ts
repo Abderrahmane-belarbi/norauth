@@ -10,6 +10,9 @@ export const useAuth = create<AuthStore>((set) => ({
   isLoading: false,
   fallback: undefined,
   data: undefined,
+  clear: () => {
+    set({ fallback: undefined });
+  },
   register: async (name, email, password) => {
     set({ isLoading: true, fallback: undefined, data: undefined });
     try {
@@ -22,10 +25,12 @@ export const useAuth = create<AuthStore>((set) => ({
       if (!res.ok) {
         throw new Error(data.message ?? "Registration failed");
       }
+      set({ fallback: { scope: "register", message: data.message } });
       return data.message;
     } catch (error) {
       const errMessage =
         error instanceof Error ? error.message : "Error Register";
+      set({ fallback: { scope: "register", error: errMessage } });
       throw new Error(errMessage);
     } finally {
       set({ isLoading: false });
@@ -42,7 +47,7 @@ export const useAuth = create<AuthStore>((set) => ({
       "Could not verify your email. Please try again.",
     )
       .then(({ message }) => {
-        set({ fallback: { message } });
+        set({ fallback: { message, scope: "verifyEmail" } });
         return message;
       })
       .catch((error: unknown) => {
@@ -50,7 +55,7 @@ export const useAuth = create<AuthStore>((set) => ({
           error instanceof Error
             ? error.message
             : "Could not verify your email.";
-        set({ fallback: { error: message } });
+        set({ fallback: { error: message, scope: "verifyEmail" } });
         throw error;
       })
       .finally(() => {
@@ -87,14 +92,14 @@ export const useAuth = create<AuthStore>((set) => ({
       }
       set({
         session: { status: "authenticated", user: data.user },
-        fallback: { message: data.message },
+        fallback: { message: data.message, scope: "login" },
       });
     } catch (error) {
       const errorMessage =
         error instanceof Error ? error.message : fallbackMessage;
       set({
         session: { status: "unauthenticated", user: null },
-        fallback: { error: errorMessage },
+        fallback: { error: errorMessage, scope: "login" },
       });
       throw new Error(errorMessage);
     } finally {
@@ -108,7 +113,7 @@ export const useAuth = create<AuthStore>((set) => ({
     } catch (error) {
       const errorMessage =
         error instanceof Error ? error.message : "Google login failed";
-      set({ fallback: { error: errorMessage } });
+      set({ fallback: { error: errorMessage, scope: "googleLogin" } });
     } finally {
       set({ isLoading: false });
     }
@@ -122,7 +127,7 @@ export const useAuth = create<AuthStore>((set) => ({
         "Resend verification email failed. Please try again.",
       );
       set({
-        fallback: { message: result.message },
+        fallback: { message: result.message, scope: "resendVerificationEmail" },
       });
       return result;
     } catch (error) {
@@ -133,6 +138,7 @@ export const useAuth = create<AuthStore>((set) => ({
       set({
         fallback: {
           error: message,
+          scope: "resendVerificationEmail",
         },
         data: {
           retryAfter:
@@ -165,6 +171,7 @@ export const useAuth = create<AuthStore>((set) => ({
       set({
         fallback: {
           message: data.message,
+          scope: "forgetPassword",
         },
       });
       return data.message;
@@ -175,6 +182,7 @@ export const useAuth = create<AuthStore>((set) => ({
       set({
         fallback: {
           error: errorMessage,
+          scope: "forgetPassword",
         },
       });
       throw new Error(fallbackMessage);
@@ -211,11 +219,11 @@ export const useAuth = create<AuthStore>((set) => ({
         throw new Error(errorMessage);
       }
       console.log("success: ", data.message);
-      set({ fallback: { message: data?.message } });
+      set({ fallback: { message: data?.message, scope: "resetPassword" } });
     } catch (error) {
       const errorMessage =
         error instanceof Error ? error.message : fallbackMessage;
-      set({ fallback: { error: errorMessage } });
+      set({ fallback: { error: errorMessage, scope: "resetPassword" } });
       throw new Error(errorMessage);
     } finally {
       set({ isLoading: false });
@@ -240,13 +248,13 @@ export const useAuth = create<AuthStore>((set) => ({
       }
       set({
         session: { status: "authenticated", user: data.user },
-        fallback: { message: data.message },
+        fallback: { message: data.message, scope: "getUserProfile" },
       });
     } catch (error) {
       const errorMessage =
         error instanceof Error ? error.message : fallbackMessage;
       set({
-        fallback: { error: errorMessage },
+        fallback: { error: errorMessage, scope: "getUserProfile" },
         session: { status: "unauthenticated", user: null },
       });
       throw new Error(errorMessage);
@@ -290,14 +298,16 @@ export const useAuth = create<AuthStore>((set) => ({
       }
       set({
         data,
-        fallback: data?.message ? { message: data.message } : undefined,
+        fallback: data?.message
+          ? { message: data.message, scope: "protectedRequest" }
+          : undefined,
         session: { status: "authenticated", user: data?.user ?? null },
       });
       return data;
     } catch (error) {
       const errorMessage =
         error instanceof Error ? error.message : fallbackMessage;
-      set({ fallback: { error: errorMessage } });
+      set({ fallback: { error: errorMessage, scope: "protectedRequest" } });
       throw new Error(errorMessage);
     } finally {
       set({ isLoading: false });
@@ -322,12 +332,12 @@ export const useAuth = create<AuthStore>((set) => ({
       }
       set({
         session: { status: "unauthenticated", user: null },
-        fallback: { message: data.message },
+        fallback: { message: data.message, scope: "logout" },
       });
     } catch (error) {
       const errorMessage =
         error instanceof Error ? error.message : fallbackMessage;
-      set({ fallback: { error: errorMessage } });
+      set({ fallback: { error: errorMessage, scope: "logout" } });
       throw new Error(errorMessage);
     } finally {
       set({ isLoading: false });
@@ -352,14 +362,14 @@ export const useAuth = create<AuthStore>((set) => ({
       }
       set({
         session: { status: "authenticated", user: data.user },
-        fallback: { message: data.message },
+        fallback: { message: data.message, scope: "checkAuth" },
       });
     } catch (error) {
       const errorMessage =
         error instanceof Error ? error.message : fallbackMessage;
       set({
         session: { status: "unauthenticated", user: null },
-        fallback: { error: errorMessage },
+        fallback: { error: errorMessage, scope: "checkAuth" },
       });
       throw new Error(errorMessage);
     } finally {

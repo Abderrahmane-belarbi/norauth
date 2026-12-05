@@ -9,7 +9,8 @@ const primaryButtonClassName =
   "flex h-auto min-h-12 items-center justify-center gap-2.5 rounded-[9px] border-0 bg-[#25382e] px-5 py-3 text-[14px]! leading-[1.5]! font-[650]! text-white! transition-[background,transform] duration-180 hover:-translate-y-px hover:bg-[#344c3e]";
 
 export default function ResetPassword() {
-  const { isLoading, fallback, resetPassword } = useAuth();
+  const { isLoading, fallback: feedback, resetPassword } = useAuth();
+  const fallback = feedback?.scope === "resetPassword" ? feedback : undefined;
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [token, setToken] = useState<string | null>(null);

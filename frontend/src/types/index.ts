@@ -19,8 +19,9 @@ export type SessionState =
 type AuthData = {
   retryAfter?: number | undefined
 }
-
+type Scope = "register" | "verifyEmail" | "login" | "googleLogin" | "resendVerificationEmail" | "forgetPassword" | "resetPassword" | "getUserProfile" | "protectedRequest" | "logout" | "checkAuth"
 type AuthFallback = {
+  scope: Scope
   message?: string | undefined;
   error?: string | undefined
 }
@@ -46,4 +47,5 @@ export type AuthStore = {
   checkAuth: () => Promise<void>;
   getUserProfile: () => Promise<void>;
   protectedRequest: (route: string, options: RequestInit) => Promise<any>;
+  clear: () => void;
 }

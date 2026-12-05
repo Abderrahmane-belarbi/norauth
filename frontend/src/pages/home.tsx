@@ -14,7 +14,8 @@ function initials(name: string) {
 }
 
 export default function Home() {
-  const { protectedRequest, session, fallback, isLoading, logout } = useAuth();
+  const { protectedRequest, session, fallback: feedback, isLoading, logout } = useAuth();
+  const fallback = feedback?.scope === "protectedRequest" || feedback?.scope === "getUserProfile" || feedback?.scope === "logout" ? feedback : undefined;
   const navigate = useNavigate();
   const user = session?.status === "authenticated" ? session.user : null;
 

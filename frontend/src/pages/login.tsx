@@ -8,7 +8,8 @@ import GoogleMark from "../components/svg/google-mark";
 import { useAuth } from "../store/auth.store";
 
 export default function Login() {
-  const { login, isLoading, fallback, session, googleLogin } = useAuth();
+  const { login, isLoading, fallback: feedback, session, googleLogin } = useAuth();
+  const fallback = feedback?.scope === "login" || feedback?.scope === "googleLogin" || (feedback?.scope === "logout" && feedback.message) ? feedback : undefined;
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

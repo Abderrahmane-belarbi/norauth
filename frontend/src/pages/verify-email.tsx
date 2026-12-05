@@ -54,7 +54,8 @@ export function VerifyEmail() {
   );
   const [showInboxMessage, setShowInboxMessage] = useState(false);
   const [notice, setNotice] = useState("");
-  const [error, setError] = useState("");
+  const [showResendError, setShowResendError] = useState(false);
+  const error = useAuth((state) => showResendError && state.fallback?.scope === "resendVerificationEmail" ? state.fallback.error : undefined);
   const [deadlines, setDeadlines] = useState<Record<string, number>>({});
   const [now, setNow] = useState(() => Date.now());
   const sending = useRef(false);
@@ -132,7 +133,7 @@ export function VerifyEmail() {
     sending.current = true;
     setDelivery("sending");
     setNotice("");
-    setError("");
+    setShowResendError(false);
     try {
       const result = await resendVerificationEmail(targetEmail);
       startCooldown(targetEmail, result.retryAfterSeconds ?? defaultCooldown);
@@ -147,11 +148,7 @@ export function VerifyEmail() {
       ) {
         startCooldown(targetEmail, requestError.retryAfterSeconds);
       }
-      setError(
-        requestError instanceof Error
-          ? requestError.message
-          : "Sending verification email failed. Please try again.",
-      );
+      setShowResendError(true);
       setDelivery("idle");
       setShowInboxMessage(false);
     } finally {
@@ -298,7 +295,7 @@ export function VerifyEmail() {
                   onChange={(value) => {
                     setEmail(value);
                     setNow(Date.now());
-                    setError("");
+                    setShowResendError(false);
                     setNotice("");
                     if (delivery === "sent") setDelivery("idle");
                   }}

@@ -12,6 +12,7 @@ import { useAuth } from "./store/auth.store";
 function App() {
   const { protectedRequest } = useAuth();
   const didInitializeSession = useRef(false);
+
   useEffect(() => {
     if (didInitializeSession.current) return;
     didInitializeSession.current = true;

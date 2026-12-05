@@ -12,7 +12,8 @@ const cooldownKeyPrefix = String(
   import.meta.env.VITE_FORGET_PASSWORD_RESEND_AVAILABLE_AT_KEY,
 );
 export default function ForgetPassword() {
-  const { forgetPassword, isLoading, fallback } = useAuth();
+  const { forgetPassword, isLoading, fallback: feedback } = useAuth();
+  const fallback = feedback?.scope === "forgetPassword" ? feedback : undefined;
   const [email, setEmail] = useState("");
   const [cooldown, setCooldown] = useState(0);
   const isCoolingDown = cooldown > 0;
