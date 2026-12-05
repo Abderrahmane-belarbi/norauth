@@ -7,7 +7,7 @@ import {
   getRemainingSeconds,
   readCooldownDeadline,
   saveCooldownDeadline,
-} from "../src/lib/email-verification.ts";
+} from "../src/lib/utils/auth.utils.ts";
 
 // Use the app's existing bundler to load its TypeScript and Vite environment.
 const bundle = await build({
@@ -99,11 +99,11 @@ test("a 429 preserves both its message and retry time", async (t) => {
     jsonResponse({ message: "Please wait", retryAfterSeconds: 37 }, 429),
   );
   await assert.rejects(useAuth.getState().resendVerificationEmail("student@example.com"), {
-    status: 429,
-    retryAfterSeconds: 37,
+    name: "Error",
     message: "Please wait",
   });
-  assert.deepEqual(useAuth.getState().data, { error: "Please wait", retryAfter: 37 });
+  assert.equal(useAuth.getState().data.retryAfter, 37);
+  assert.equal(useAuth.getState().fallback.error, "Please wait");
   assert.equal(useAuth.getState().isLoading, false);
 });
 
@@ -130,8 +130,8 @@ test("delivery failures can retain the server's cooldown", async (t) => {
     jsonResponse({ message: "Delivery failed", retryAfterSeconds: 18 }, 503),
   );
   await assert.rejects(useAuth.getState().resendVerificationEmail("student@example.com"), {
-    status: 503,
-    retryAfterSeconds: 18,
+    name: "Error",
+    message: "Delivery failed",
   });
   assert.equal(useAuth.getState().data.retryAfter, 18);
 });

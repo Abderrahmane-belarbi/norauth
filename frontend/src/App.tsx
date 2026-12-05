@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { Route, Routes } from "react-router-dom";
 import MainLayout from "./layouts/main-layout";
 import Login from "./pages/login";
@@ -7,22 +7,12 @@ import ForgotPassword from "./pages/forgot-password";
 import { VerifyEmail } from "./pages/verify-email";
 import ResetPassword from "./pages/reset-password";
 import Home from "./pages/home";
-import { useAuth } from "./store/auth.store";
+import { initializeSession } from "./store/auth.store";
 
 function App() {
-  const { protectedRequest } = useAuth();
-  const didInitializeSession = useRef(false);
-
   useEffect(() => {
-    if (didInitializeSession.current) return;
-    didInitializeSession.current = true;
-    async function init() {
-      try {
-        await protectedRequest("/users/me", { method: "GET" });
-      } catch {}
-    }
-    init();
-  }, [protectedRequest]);
+    void initializeSession();
+  }, []);
 
   return (
     <Routes>

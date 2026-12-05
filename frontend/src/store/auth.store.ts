@@ -1,11 +1,27 @@
 import { create } from "zustand";
 import type { AuthStore } from "../types";
-import { AuthRequestError, postAuth } from "../lib/auth-api";
 
 const API_URL = import.meta.env.VITE_API_URL;
 // Share only in-flight requests: React Strict Mode must not consume a token twice.
 const verificationRequests = new Map<string, Promise<string>>();
-export const useAuth = create<AuthStore>((set) => ({
+let startupSession: Promise<void> | undefined;
+
+async function loadStartupProfile(): Promise<void> {
+  try {
+    await useAuth.getState().protectedRequest("/users/me", { method: "GET" });
+  } catch {
+    // protectedRequest records the error. Startup can finish even when signed out.
+  }
+}
+
+export function initializeSession(): Promise<void> {
+  if (!startupSession) {
+    startupSession = loadStartupProfile();
+  }
+  return startupSession;
+}
+
+export const useAuth = create<AuthStore>((set, get) => ({
   session: { status: "authenticating", user: null },
   isLoading: false,
   fallback: undefined,
@@ -41,28 +57,41 @@ export const useAuth = create<AuthStore>((set) => ({
     if (pendingRequest) return pendingRequest;
 
     set({ isLoading: true, data: undefined });
-    const request = postAuth(
-      "verify-email",
-      { token },
-      "Could not verify your email. Please try again.",
-    )
-      .then(({ message }) => {
-        set({ fallback: { message, scope: "verifyEmail" } });
-        return message;
-      })
-      .catch((error: unknown) => {
+    async function verify(): Promise<string> {
+      const fallbackMessage = "Could not verify your email. Please try again.";
+      try {
+        const response = await fetch(`${API_URL}/auth/verify-email`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token }),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message ?? fallbackMessage);
+        // Let the startup profile read settle before requesting the updated user.
+        await initializeSession();
+        if (get().session?.status === "authenticated") {
+          try {
+            await get().protectedRequest("/users/me", { method: "GET" });
+          } catch {
+            // Email verification already succeeded.
+          }
+        }
+        set({ fallback: { message: data.message, scope: "verifyEmail" } });
+        return data.message;
+      } catch (error) {
         const message =
           error instanceof Error
             ? error.message
             : "Could not verify your email.";
         set({ fallback: { error: message, scope: "verifyEmail" } });
         throw error;
-      })
-      .finally(() => {
+      } finally {
         verificationRequests.delete(token);
         set({ isLoading: false });
-      });
+      }
+    }
 
+    const request = verify();
     verificationRequests.set(token, request);
     return request;
   },
@@ -121,13 +150,33 @@ export const useAuth = create<AuthStore>((set) => ({
   resendVerificationEmail: async (email: string) => {
     set({ isLoading: true, data: undefined });
     try {
-      const result = await postAuth(
-        "resend-verification-email",
-        { email: email.trim() },
-        "Resend verification email failed. Please try again.",
+      const response = await fetch(
+        `${API_URL}/auth/resend-verification-email`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: email.trim() }),
+        },
       );
+      const data = await response.json().catch(() => null);
+      const seconds = data?.retryAfterSeconds;
+      const retryAfterSeconds =
+        Number.isFinite(seconds) && seconds >= 0
+          ? Math.ceil(seconds)
+          : undefined;
+      const message = data?.message;
+      if (!response.ok || typeof message !== "string" || !message.trim()) {
+        set({ data: { retryAfter: retryAfterSeconds } });
+        throw new Error(
+          typeof message === "string" && message.trim()
+            ? message
+            : "Resend verification email failed. Please try again.",
+        );
+      }
+      const result = { message, retryAfterSeconds };
       set({
         fallback: { message: result.message, scope: "resendVerificationEmail" },
+        data: { retryAfter: retryAfterSeconds },
       });
       return result;
     } catch (error) {
@@ -139,12 +188,6 @@ export const useAuth = create<AuthStore>((set) => ({
         fallback: {
           error: message,
           scope: "resendVerificationEmail",
-        },
-        data: {
-          retryAfter:
-            error instanceof AuthRequestError
-              ? error.retryAfterSeconds
-              : undefined,
         },
       });
       throw error;

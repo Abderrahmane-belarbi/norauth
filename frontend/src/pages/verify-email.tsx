@@ -11,7 +11,6 @@ import { Link, useLocation, useSearchParams } from "react-router-dom";
 import Field from "../components/auth/field";
 import Footer from "../components/auth/footer";
 import { useAuth } from "../store/auth.store";
-import { AuthRequestError } from "../lib/auth-api";
 import {
   getCooldownSeconds,
   getRemainingSeconds,
@@ -136,17 +135,15 @@ export function VerifyEmail() {
     setShowResendError(false);
     try {
       const result = await resendVerificationEmail(targetEmail);
-      startCooldown(targetEmail, result.retryAfterSeconds ?? defaultCooldown);
+      startCooldown(targetEmail, useAuth.getState().data?.retryAfter ?? defaultCooldown);
       setSentEmail(targetEmail);
       setNotice(result.message);
       setDelivery("sent");
       setShowInboxMessage(true);
-    } catch (requestError) {
-      if (
-        requestError instanceof AuthRequestError &&
-        requestError.retryAfterSeconds !== undefined
-      ) {
-        startCooldown(targetEmail, requestError.retryAfterSeconds);
+    } catch {
+      const seconds = useAuth.getState().data?.retryAfter;
+      if (seconds !== undefined) {
+        startCooldown(targetEmail, seconds);
       }
       setShowResendError(true);
       setDelivery("idle");
