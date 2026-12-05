@@ -6,7 +6,7 @@ import {
   RefreshCw,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import Field from "../components/auth/field";
 import Footer from "../components/auth/footer";
@@ -19,7 +19,7 @@ import {
   saveCooldownDeadline,
 } from "../lib/utils/auth.utils";
 
-const cooldownKeyPrefix =
+const cooldownKey =
   import.meta.env.VITE_EMAIL_VERIFICATION_RESEND_AVAILABLE_AT_KEY ||
   "emailVerificationResendAvailableAt";
 const defaultCooldown = getCooldownSeconds(
@@ -55,15 +55,9 @@ export function VerifyEmail() {
   const [notice, setNotice] = useState("");
   const [showResendError, setShowResendError] = useState(false);
   const error = useAuth((state) => showResendError && state.fallback?.scope === "resendVerificationEmail" ? state.fallback.error : undefined);
-  const [deadlines, setDeadlines] = useState<Record<string, number>>({});
+  const [deadline, setDeadline] = useState(() => readCooldownDeadline(cooldownKey));
   const [now, setNow] = useState(() => Date.now());
   const sending = useRef(false);
-  const normalizedEmail = normalizeEmail(email);
-  const savedDeadline = useMemo(
-    () => readCooldownDeadline(normalizedEmail, cooldownKeyPrefix),
-    [normalizedEmail],
-  );
-  const deadline = deadlines[normalizedEmail] ?? savedDeadline;
   const cooldown = getRemainingSeconds(deadline, now);
   const isCoolingDown = cooldown > 0;
   const isSending = delivery === "sending";
@@ -109,16 +103,8 @@ export function VerifyEmail() {
     return () => window.clearInterval(timer);
   }, [isCoolingDown]);
 
-  function startCooldown(targetEmail: string, seconds: number) {
-    const nextDeadline = saveCooldownDeadline(
-      targetEmail,
-      seconds,
-      cooldownKeyPrefix,
-    );
-    setDeadlines((current) => ({
-      ...current,
-      [normalizeEmail(targetEmail)]: nextDeadline,
-    }));
+  function startCooldown(seconds: number) {
+    setDeadline(saveCooldownDeadline(cooldownKey, seconds));
     setNow(Date.now());
   }
 
@@ -135,7 +121,7 @@ export function VerifyEmail() {
     setShowResendError(false);
     try {
       const result = await resendVerificationEmail(targetEmail);
-      startCooldown(targetEmail, useAuth.getState().data?.retryAfter ?? defaultCooldown);
+      startCooldown(useAuth.getState().data?.retryAfter ?? defaultCooldown);
       setSentEmail(targetEmail);
       setNotice(result.message);
       setDelivery("sent");
@@ -143,7 +129,7 @@ export function VerifyEmail() {
     } catch {
       const seconds = useAuth.getState().data?.retryAfter;
       if (seconds !== undefined) {
-        startCooldown(targetEmail, seconds);
+        startCooldown(seconds);
       }
       setShowResendError(true);
       setDelivery("idle");
@@ -291,7 +277,6 @@ export function VerifyEmail() {
                   value={email}
                   onChange={(value) => {
                     setEmail(value);
-                    setNow(Date.now());
                     setShowResendError(false);
                     setNotice("");
                     if (delivery === "sent") setDelivery("idle");

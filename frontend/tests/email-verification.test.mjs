@@ -64,16 +64,16 @@ test("countdown uses elapsed time rather than the number of timer callbacks", ()
   assert.equal(getRemainingSeconds(Number.NaN, 1_000), 0);
 });
 
-test("saved cooldown survives rereading and belongs to one email", (t) => {
+test("saved cooldown survives rereading under one shared verification key", (t) => {
   const values = new Map();
   withStorage(t, {
     getItem: (key) => values.get(key) ?? null,
     setItem: (key, value) => values.set(key, value),
   });
-  const deadline = saveCooldownDeadline(" Student@Example.com ", 60, "test", 1_000);
-  assert.equal(readCooldownDeadline("student@example.com", "test"), deadline);
-  assert.equal(readCooldownDeadline("another@example.com", "test"), 0);
-  assert.equal(getRemainingSeconds(readCooldownDeadline("student@example.com", "test"), 11_000), 50);
+  const deadline = saveCooldownDeadline("test", 60, 1_000);
+  assert.equal(readCooldownDeadline("test"), deadline);
+  assert.deepEqual([...values.keys()], ["test"]);
+  assert.equal(getRemainingSeconds(readCooldownDeadline("test"), 11_000), 50);
 });
 
 test("malformed browser timestamps cannot create a broken countdown", (t) => {
@@ -81,7 +81,7 @@ test("malformed browser timestamps cannot create a broken countdown", (t) => {
   withStorage(t, { getItem: () => storedValue });
   for (const value of [null, "NaN", "Infinity", "invalid", "-1"]) {
     storedValue = value;
-    assert.equal(readCooldownDeadline("student@example.com", "test"), 0);
+    assert.equal(readCooldownDeadline("test"), 0);
   }
 });
 
@@ -90,8 +90,8 @@ test("blocked storage still returns a usable in-memory deadline", (t) => {
     getItem: () => { throw new Error("Storage blocked"); },
     setItem: () => { throw new Error("Storage blocked"); },
   });
-  assert.equal(readCooldownDeadline("student@example.com", "test"), 0);
-  assert.equal(saveCooldownDeadline("student@example.com", 60, "test", 1_000), 61_000);
+  assert.equal(readCooldownDeadline("test"), 0);
+  assert.equal(saveCooldownDeadline("test", 60, 1_000), 61_000);
 });
 
 test("a 429 preserves both its message and retry time", async (t) => {
@@ -176,7 +176,7 @@ test("network failures clear loading and do not keep an old cooldown", async (t)
   await assert.rejects(useAuth.getState().resendVerificationEmail("student@example.com"), {
     message: "Network unavailable",
   });
-  assert.equal(useAuth.getState().data.retryAfter, undefined);
+  assert.equal(useAuth.getState().data?.retryAfter, undefined);
   assert.equal(useAuth.getState().isLoading, false);
 });
 
