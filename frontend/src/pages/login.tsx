@@ -1,5 +1,5 @@
 import { ArrowRight, CheckCircle2, ShieldCheck, X } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Brand } from "../components/brand";
 import Field from "../components/auth/field";
@@ -12,6 +12,13 @@ export default function Login() {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+
+  useEffect(() => {
+    if (session?.status === "authenticated") {
+      navigate("/", { replace: true });
+    }
+    console.log("session:", session);
+  }, [navigate, session?.status]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

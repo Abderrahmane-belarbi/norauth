@@ -7,6 +7,7 @@ export type SessionUser = {
   picture?: string | null;
   role: UserRole;
   emailVerified: boolean;
+  createdAt?: string;
 }
 
 export type SessionState =
