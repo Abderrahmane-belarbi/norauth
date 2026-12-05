@@ -1,5 +1,5 @@
 import { BadgeCheck, LogOut, Mail, ShieldCheck, UserRound } from "lucide-react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Brand } from "../components/brand";
 import { useAuth } from "../store/auth.store";
@@ -14,26 +14,14 @@ function initials(name: string) {
 }
 
 export default function Home() {
-  const protectedRequest = useAuth((state) => state.protectedRequest);
-  const session = useAuth((state) => state.session);
-  const fallback = useAuth((state) => state.fallback);
-  const isLoading = useAuth((state) => state.isLoading);
-  const logout = useAuth((state) => state.logout);
+  const { protectedRequest, session, fallback, isLoading, logout } = useAuth();
   const navigate = useNavigate();
-  const didLoadProfile = useRef(false);
   const user = session?.status === "authenticated" ? session.user : null;
-
-  useEffect(() => {
-    if (didLoadProfile.current) return;
-    didLoadProfile.current = true;
-    void protectedRequest("/users/me", { method: "GET" }).catch(() => {});
-  }, [protectedRequest]);
 
   useEffect(() => {
     if (session?.status === "unauthenticated") {
       navigate("/login", { replace: true });
     }
-    console.log("session:", session);
   }, [navigate, session?.status]);
 
   async function handleLogout() {

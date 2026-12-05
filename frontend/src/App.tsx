@@ -1,13 +1,25 @@
-import { Route, Routes } from 'react-router-dom'
-import MainLayout from './layouts/main-layout'
-import Login from './pages/login'
-import { Register } from './pages/register'
-import ForgotPassword from './pages/forgot-password'
-import { VerifyEmail } from './pages/verify-email'
-import ResetPassword from './pages/reset-password'
-import Home from './pages/home'
+import { useEffect } from "react";
+import { Route, Routes } from "react-router-dom";
+import MainLayout from "./layouts/main-layout";
+import Login from "./pages/login";
+import { Register } from "./pages/register";
+import ForgotPassword from "./pages/forgot-password";
+import { VerifyEmail } from "./pages/verify-email";
+import ResetPassword from "./pages/reset-password";
+import Home from "./pages/home";
+import { useAuth } from "./store/auth.store";
 
 function App() {
+  const { protectedRequest } = useAuth()
+
+  useEffect(() => {
+    async function init() {
+      try {
+        await protectedRequest("/users/me", { method: "GET" });
+      } catch {}
+    }
+    init();
+  }, [protectedRequest]);
 
   return (
     <Routes>
@@ -20,7 +32,7 @@ function App() {
         <Route path="/reset-password" element={<ResetPassword />} />
       </Route>
     </Routes>
-  )
+  );
 }
 
-export default App
+export default App;

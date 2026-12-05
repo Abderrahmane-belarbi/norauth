@@ -261,7 +261,6 @@ export const useAuth = create<AuthStore>((set) => ({
         isLoading: true,
         fallback: undefined,
         data: undefined,
-        session: { status: "authenticating", user: null },
       });
       function makeRequest() {
         return fetch(`${API_URL}${route}`, {
@@ -298,10 +297,7 @@ export const useAuth = create<AuthStore>((set) => ({
     } catch (error) {
       const errorMessage =
         error instanceof Error ? error.message : fallbackMessage;
-      set({
-        fallback: { error: errorMessage },
-        session: { status: "unauthenticated", user: null },
-      });
+      set({ fallback: { error: errorMessage } });
       throw new Error(errorMessage);
     } finally {
       set({ isLoading: false });
