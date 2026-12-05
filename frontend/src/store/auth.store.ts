@@ -254,8 +254,9 @@ export const useAuth = create<AuthStore>((set) => ({
       set({ isLoading: false });
     }
   },
-  protectedRequest: async (route: string, options: RequestInit) => {
+  protectedRequest: async (route: string, options: RequestInit = {}) => {
     const fallbackMessage = "Request failed. Please try again.";
+
     try {
       set({
         isLoading: true,
@@ -263,46 +264,51 @@ export const useAuth = create<AuthStore>((set) => ({
         data: undefined,
         session: { status: "authenticating", user: null },
       });
-      let res = await fetch(`${API_URL}${route}`, {
-        credentials: "include",
-        ...options,
-      });
-      console.log("Protected request response status:", res.status);
-      const resData = await res.json();
-      if (!res.ok) {
-        console.log("Protected request error data:", resData);
-      } else {
-        console.log("everything is ok");
+
+      function makeRequest() {
+        return fetch(`${API_URL}${route}`, {
+          ...options,
+          credentials: "include",
+        });
       }
+
+      let res = await makeRequest();
+
       if (res.status === 401) {
         const refresh = await fetch(`${API_URL}/auth/refresh-token`, {
           method: "POST",
           credentials: "include",
         });
-        console.log("Refresh token response status:", refresh.status);
-        const refreshData = await refresh.json();
-        console.log("Refresh token response data:", refreshData);
-        if (refresh.ok) {
-          res = await fetch(`${API_URL}${route}`, {
-            credentials: "include",
-            ...options,
-          });
-        } else {
+
+        if (!refresh.ok) {
+          set({ session: { status: "unauthenticated", user: null } });
           throw new Error("Session expired. Please log in again.");
         }
+
+        res = await makeRequest(); // Retry once
       }
-      const data = await res.json();
+
+      // Read the final response body once.
+      const data = await res.json().catch(() => null);
+
       if (!res.ok) {
-        throw new Error(data.message ?? fallbackMessage);
+        if (res.status === 401) {
+          set({ session: { status: "unauthenticated", user: null } });
+        }
+        throw new Error(data?.message ?? fallbackMessage);
       }
+
       set({
-        fallback: { message: data.message },
-        session: { status: "authenticated", user: data.user },
+        data,
+        fallback: data?.message ? { message: data.message } : undefined,
+        session: { status: "authenticated", user: data?.user ?? null },
       });
+
       return data;
     } catch (error) {
       const errorMessage =
         error instanceof Error ? error.message : fallbackMessage;
+
       set({
         fallback: { error: errorMessage },
         session: { status: "unauthenticated", user: null },
@@ -315,7 +321,12 @@ export const useAuth = create<AuthStore>((set) => ({
   logout: async () => {
     const fallbackMessage = "Logout failed. Please try again.";
     try {
-      set({ isLoading: true, fallback: undefined, data: undefined });
+      set({
+        isLoading: true,
+        fallback: undefined,
+        data: undefined,
+        session: { status: "authenticating", user: null },
+      });
       const res = await fetch(`${API_URL}/auth/logout`, {
         method: "POST",
         credentials: "include",

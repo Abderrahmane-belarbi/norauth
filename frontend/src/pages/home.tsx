@@ -8,7 +8,10 @@ export default function Home() {
   useEffect(() => {
     async function init() {
       try {
-        await protectedRequest("/users/me", { method: "GET" });
+        await protectedRequest("/users/me", {
+          method: "GET",
+          credentials: "include",
+        });
       } catch {
         console.log("fallback?.error:", fallback?.error);
       }
