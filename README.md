@@ -7,6 +7,16 @@ NorAuth is an authentication app with a React and TypeScript frontend and an Exp
 - `frontend/` — React app built with Vite
 - `backend/` — Express API, Prisma schema and migrations, and Gmail email delivery
 
+## Authentication flow
+
+Zustand holds the shared session status and current user. Each page owns its loading indicator, success message, and error message. Form actions call the API with `fetch` and return their result to the caller. On failure they throw a plain `Error`. For example, the registration page displays the message returned by `register()`, catches an error to display its message, and clears its loading indicator in `finally`. A profile request finishing in the background cannot erase that form’s feedback. [Auth store](frontend/src/store/auth.store.ts) · [Registration form](frontend/src/pages/register.tsx)
+
+1. **Registration and verification.** Registration creates an account. The verification page reads the token from the emailed link and submits it to `POST /auth/verify-email`. If the user is already signed in, it reloads their profile after verification. Resend returns a message and, when available, `retryAfterSeconds`. On a failed resend, the page can read the server’s cooldown from `error.cause`. [Verification page](frontend/src/pages/verify-email.tsx)
+2. **Password login.** The store sets the session to `authenticating` and posts the credentials to `/auth/login`. When `REQUIRE_EMAIL_VERIFICATION=true`, an unverified account cannot start a password session. On success, the API sets HttpOnly access and refresh cookies, and the store saves the returned user as `authenticated`. On failure, the store sets `unauthenticated` and rethrows the error for the page to display. Opening `/login` with an existing session redirects immediately to `/`. Signing in through the form shows the success message for 1.5 seconds before redirecting. [Login page](frontend/src/pages/login.tsx)
+3. **Google sign-in.** The browser navigates to `GET /auth/google`. The callback checks the OAuth state, exchanges the code, verifies Google’s ID token, and resolves the Google subject to a local account. On success, the API issues the same application cookies and redirects to the configured frontend destination. [API handlers](backend/src/controller/auth.controller.ts)
+4. **Session restoration and refresh.** On startup, `initializeSession()` requests `GET /users/me` with cookies to restore the profile. When a protected request receives a 401 for the current session, the store calls `POST /auth/refresh-token`. A successful rotation retries the original request once. A final 401 marks the session unauthenticated. [App startup](frontend/src/App.tsx) · [Auth store](frontend/src/store/auth.store.ts)
+5. **Logout and password recovery.** Logout clears the browser cookies and revokes the presented refresh token. The profile page then passes the success message to `/login` through navigation state. Password recovery starts at `/forgot-password`. Following the emailed link lets the user set a new password. A successful reset invalidates existing access tokens and revokes the user’s refresh tokens. [Profile page](frontend/src/pages/home.tsx) · [Reset form](frontend/src/pages/reset-password.tsx)
+
 ## Requirements
 
 - Node.js and npm
@@ -87,7 +97,7 @@ Run these from their respective `backend/` or `frontend/` directories:
 | --- | --- |
 | `npm run dev` | Start the development server |
 | `npm run build` | Build the TypeScript project |
-| `npm test` | Run the frontend email verification tests |
+| `npm test` | Run frontend tests for login state, verification, cooldowns, and overlapping form requests |
 | `npm run lint` | Run the frontend Oxlint checks |
 | `npm run gmail:authorize` | Start the local Gmail authorization helper (backend) |
 
