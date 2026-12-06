@@ -35,10 +35,7 @@ type VerificationResult = {
 };
 
 export function VerifyEmail() {
-  const verifyEmail = useAuth((state) => state.verifyEmail);
-  const resendVerificationEmail = useAuth(
-    (state) => state.resendVerificationEmail,
-  );
+  const { verifyEmail, resendVerificationEmail } = useAuth();
   const location = useLocation();
   const [search] = useSearchParams();
   const token = search.get("token")?.trim() ?? "";

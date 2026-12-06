@@ -74,9 +74,7 @@ export const useAuth = create<AuthStore>((set, get) => ({
       return data.message;
     } catch (error) {
       const message =
-        error instanceof Error
-          ? error.message
-          : "Could not verify your email.";
+        error instanceof Error ? error.message : "Could not verify your email.";
       set({ fallback: { error: message, scope: "verifyEmail" } });
       throw error;
     } finally {
