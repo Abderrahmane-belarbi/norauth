@@ -116,6 +116,7 @@ export async function registerHandler(req: Request, res: Response) {
 // Used to keep response time similar when the email doesn't exist.
 // Use the same cost factor (12 here) as in your register handler.
 const DUMMY_HASH = bcrypt.hashSync("dummy-password", 12);
+
 export async function loginHandler(req: Request, res: Response) {
   const validation = UserLoginSchema.safeParse(req.body);
   if (!validation.success) {
@@ -166,6 +167,7 @@ export async function loginHandler(req: Request, res: Response) {
         picture: user.picture,
         role: user.role,
         emailVerified: Boolean(user.emailVerified),
+        joinAt: user.createdAt
       },
     });
   } catch (error) {

@@ -50,8 +50,7 @@ export function VerifyEmail() {
   );
   const [showInboxMessage, setShowInboxMessage] = useState(false);
   const [notice, setNotice] = useState("");
-  const [showResendError, setShowResendError] = useState(false);
-  const error = useAuth((state) => showResendError && state.fallback?.scope === "resendVerificationEmail" ? state.fallback.error : undefined);
+  const [error, setError] = useState("");
   const [deadline, setDeadline] = useState(() => readCooldownDeadline(cooldownKey));
   const [now, setNow] = useState(() => Date.now());
   const sending = useRef(false);
@@ -118,20 +117,21 @@ export function VerifyEmail() {
     sending.current = true;
     setDelivery("sending");
     setNotice("");
-    setShowResendError(false);
+    setError("");
     try {
       const result = await resendVerificationEmail(targetEmail);
-      startCooldown(useAuth.getState().data?.retryAfter ?? defaultCooldown);
+      startCooldown(result.retryAfterSeconds ?? defaultCooldown);
       setSentEmail(targetEmail);
       setNotice(result.message);
       setDelivery("sent");
       setShowInboxMessage(true);
-    } catch {
-      const seconds = useAuth.getState().data?.retryAfter;
-      if (seconds !== undefined) {
-        startCooldown(seconds);
+    } catch (cause) {
+      const details = cause instanceof Error ? cause.cause : undefined;
+      if (details && typeof details === "object" && "retryAfterSeconds" in details &&
+          typeof details.retryAfterSeconds === "number") {
+        startCooldown(details.retryAfterSeconds);
       }
-      setShowResendError(true);
+      setError(cause instanceof Error ? cause.message : "Could not resend verification email.");
       setDelivery("idle");
       setShowInboxMessage(false);
     } finally {
@@ -277,7 +277,7 @@ export function VerifyEmail() {
                   value={email}
                   onChange={(value) => {
                     setEmail(value);
-                    setShowResendError(false);
+                    setError("");
                     setNotice("");
                     if (delivery === "sent") setDelivery("idle");
                   }}

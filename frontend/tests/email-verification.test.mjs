@@ -101,13 +101,14 @@ test("a 429 preserves both its message and retry time", async (t) => {
   await assert.rejects(useAuth.getState().resendVerificationEmail("student@example.com"), {
     name: "Error",
     message: "Please wait",
+    cause: { retryAfterSeconds: 37 },
   });
-  assert.equal(useAuth.getState().data.retryAfter, 37);
-  assert.equal(useAuth.getState().fallback.error, "Please wait");
-  assert.equal(useAuth.getState().isLoading, false);
+
+
+
 });
 
-test("a new request clears stale errors and returns the server cooldown", async (t) => {
+test("resend returns its cooldown without changing the session", async (t) => {
   let finishRequest;
   t.mock.method(globalThis, "fetch", (url, options) => {
     assert.equal(url, "https://auth.example.test/auth/resend-verification-email");
@@ -115,14 +116,15 @@ test("a new request clears stale errors and returns the server cooldown", async 
     assert.deepEqual(JSON.parse(options.body), { email: "student@example.com" });
     return new Promise((resolve) => { finishRequest = resolve; });
   });
-  useAuth.setState({ data: { error: "Old error", retryAfter: 10 } });
+  const session = useAuth.getState().session;
   const pending = useAuth.getState().resendVerificationEmail(" student@example.com ");
-  assert.equal(useAuth.getState().data, undefined);
-  assert.equal(useAuth.getState().isLoading, true);
+
+
+  assert.equal(useAuth.getState().session, session);
   finishRequest(jsonResponse({ message: "Email sent", retryAfterSeconds: 55 }));
   assert.deepEqual(await pending, { message: "Email sent", retryAfterSeconds: 55 });
-  assert.equal(useAuth.getState().data.error, undefined);
-  assert.equal(useAuth.getState().isLoading, false);
+
+
 });
 
 test("delivery failures can retain the server's cooldown", async (t) => {
@@ -132,8 +134,9 @@ test("delivery failures can retain the server's cooldown", async (t) => {
   await assert.rejects(useAuth.getState().resendVerificationEmail("student@example.com"), {
     name: "Error",
     message: "Delivery failed",
+    cause: { retryAfterSeconds: 18 },
   });
-  assert.equal(useAuth.getState().data.retryAfter, 18);
+
 });
 
 test("verification submits the token and returns the server message", async (t) => {
@@ -150,7 +153,7 @@ test("verification submits the token and returns the server message", async (t) 
   assert.equal(requests, 1);
   finishRequest(jsonResponse({ message: "Email verified" }));
   assert.equal(await first, "Email verified");
-  assert.equal(useAuth.getState().isLoading, false);
+
 });
 
 test("rejected verification never becomes success and can be retried", async (t) => {
@@ -162,28 +165,55 @@ test("rejected verification never becomes success and can be retried", async (t)
       : jsonResponse({ message: "Email verified" });
   });
   await assert.rejects(useAuth.getState().verifyEmail("expired-token"), {
-    status: 400,
+    name: "Error",
     message: "Verification link expired",
   });
-  assert.equal(useAuth.getState().data.message, undefined);
+
   assert.equal(await useAuth.getState().verifyEmail("expired-token"), "Email verified");
   assert.equal(requests, 2);
 });
 
-test("network failures clear loading and do not keep an old cooldown", async (t) => {
+test("network failures reach the caller", async (t) => {
   t.mock.method(globalThis, "fetch", async () => { throw new Error("Network unavailable"); });
   await assert.rejects(useAuth.getState().resendVerificationEmail("student@example.com"), {
     message: "Network unavailable",
   });
-  assert.equal(useAuth.getState().data?.retryAfter, undefined);
-  assert.equal(useAuth.getState().isLoading, false);
+
+
 });
 
 test("non-JSON API failures receive a useful error message", async (t) => {
   t.mock.method(globalThis, "fetch", async () => new Response("Gateway unavailable", { status: 502 }));
   await assert.rejects(useAuth.getState().verifyEmail("gateway-token"), {
-    status: 502,
+    name: "Error",
     message: "Could not verify your email. Please try again.",
   });
-  assert.equal(useAuth.getState().isLoading, false);
+
+});
+
+test("login publishes the session and returns its message", async (t) => {
+  const user = { id: "user-1", name: "Test User" };
+  t.mock.method(globalThis, "fetch", async () => jsonResponse({ user, message: "Signed in" }));
+  const pending = useAuth.getState().login("test@example.com", "password");
+  assert.equal(useAuth.getState().session.status, "authenticating");
+  assert.equal(await pending, "Signed in");
+  assert.deepEqual(useAuth.getState().session, { status: "authenticated", user });
+});
+
+test("failed login clears the pending session and propagates the failure", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => { throw new Error("Offline"); });
+  await assert.rejects(useAuth.getState().login("test@example.com", "password"), { message: "Offline" });
+  assert.equal(useAuth.getState().session.status, "unauthenticated");
+});
+
+test("overlapping forms receive their own results", async (t) => {
+  let finishRegistration;
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (url.endsWith("/register")) return new Promise(resolve => { finishRegistration = resolve; });
+    return jsonResponse({ message: "Recovery unavailable" }, 503);
+  });
+  const pending = useAuth.getState().register("Test User", "test@example.com", "password");
+  await assert.rejects(useAuth.getState().forgetPassword("test@example.com"), { message: "Recovery unavailable" });
+  finishRegistration(jsonResponse({ message: "Account created" }, 201));
+  assert.equal(await pending, "Account created");
 });

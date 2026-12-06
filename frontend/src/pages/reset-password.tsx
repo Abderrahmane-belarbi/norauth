@@ -9,30 +9,37 @@ const primaryButtonClassName =
   "flex h-auto min-h-12 items-center justify-center gap-2.5 rounded-[9px] border-0 bg-[#25382e] px-5 py-3 text-[14px]! leading-[1.5]! font-[650]! text-white! transition-[background,transform] duration-180 hover:-translate-y-px hover:bg-[#344c3e]";
 
 export default function ResetPassword() {
-  const { isLoading, fallback: feedback, resetPassword } = useAuth();
-  const fallback = feedback?.scope === "resetPassword" ? feedback : undefined;
+  const resetPassword = useAuth((state) => state.resetPassword);
+  const [isLoading, setIsLoading] = useState(false);
+  const [success, setSuccess] = useState("");
+  const [error, setError] = useState("");
+  const [validationError, setValidationError] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [token, setToken] = useState<string | null>(null);
   const [search] = useSearchParams();
+  const token = search.get("token");
   const navigate = useNavigate();
   useEffect(() => {
-    const targetToken = search.get("token");
-    setToken(targetToken);
-    if (!targetToken) {
-      navigate("/forgot-password");
-    }
-    console.log(targetToken);
-  }, []);
+    if (!token) navigate("/forgot-password", { replace: true });
+  }, [navigate, token]);
+
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!token || !confirmPassword || !password) return;
-    if (password !== confirmPassword) return;
+    if (password !== confirmPassword) {
+      setValidationError("Your passwords don’t match.");
+      return;
+    }
+    setValidationError("");
+    setSuccess("");
+    setError("");
+    setIsLoading(true);
     try {
-      await resetPassword(token, confirmPassword);
-      console.log("fallback?.message", fallback?.message);
-    } catch {
-      console.log("fallback?.error", fallback?.error);
+      setSuccess(await resetPassword(token, password));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Password reset failed.");
+    } finally {
+      setIsLoading(false);
     }
   }
   return (
@@ -53,14 +60,14 @@ export default function ResetPassword() {
             Account security
           </span>
           <h1 className="m-0 text-[clamp(28px,2.5vw,34px)] leading-[1.2] font-[650] tracking-[-1.1px] text-[#202724]">
-            {fallback?.message
+            {success
               ? "You're all set."
               : isLoading
                 ? "Resetting your password"
                 : "Choose a new password"}
           </h1>
           <p className="m-0 text-[14px] leading-[1.65] text-[#818b86]">
-            {fallback?.message
+            {success
               ? "Your password is reseted. You're ready to sign in."
               : isLoading
                 ? "Just a moment while we check your resetting link."
@@ -68,7 +75,7 @@ export default function ResetPassword() {
           </p>
         </div>
 
-        {isLoading && !fallback ? (
+        {isLoading ? (
           <div className="flex min-w-0 flex-col gap-4">
             <div
               className="flex items-start gap-3 rounded-xl border border-[#e3ebe5] bg-[#f8faf7] p-5 text-[#52705a] max-[480px]:p-4"
@@ -92,7 +99,7 @@ export default function ResetPassword() {
               Resetting password…
             </button>
           </div>
-        ) : fallback?.message ? (
+        ) : success ? (
           <div className="flex min-w-0 flex-col gap-4">
             <div
               className="flex items-start gap-3 rounded-xl border border-[#e3ebe5] bg-[#f8faf7] p-5 text-[#52705a] max-[480px]:p-4"
@@ -110,7 +117,7 @@ export default function ResetPassword() {
                   Password reset successfully
                 </strong>
                 <p className="m-0 text-[13px] leading-[1.65] text-[#738076]">
-                  {fallback.message}
+                  {success}
                 </p>
               </div>
             </div>
@@ -119,7 +126,7 @@ export default function ResetPassword() {
               <ArrowRight size={17} aria-hidden="true" />
             </Link>
           </div>
-        ) : fallback?.error ? (
+        ) : error ? (
           <div className="flex min-w-0 flex-col gap-4">
             <div
               className="flex items-start gap-3 rounded-xl border border-[#e3ebe5] bg-[#f8faf7] p-5 text-[#52705a] max-[480px]:p-4"
@@ -133,14 +140,13 @@ export default function ResetPassword() {
                   We couldn't reset your password
                 </strong>
                 <p className="m-0 text-[13px] leading-[1.65] text-[#738076]">
-                  {fallback.error}
+                  {error}
                 </p>
               </div>
             </div>
             <Link
               className={primaryButtonClassName}
-              to="/verify-email"
-              state={{ token }}
+              to="/forgot-password"
             >
               Request a new link
               <ArrowRight size={17} aria-hidden="true" />
@@ -148,6 +154,7 @@ export default function ResetPassword() {
           </div>
         ) : (
           <form onSubmit={onSubmit} className="flex min-w-0 flex-col gap-4">
+            {validationError && <p role="alert">{validationError}</p>}
             <Field
               label="New password"
               id="password"

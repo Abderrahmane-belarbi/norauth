@@ -1,6 +1,6 @@
 import { ArrowRight, CheckCircle2, ShieldCheck, X } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { Brand } from "../components/brand";
 import Field from "../components/auth/field";
 import Footer from "../components/auth/footer";
@@ -8,30 +8,65 @@ import GoogleMark from "../components/svg/google-mark";
 import { useAuth } from "../store/auth.store";
 
 export default function Login() {
-  const { login, isLoading, fallback: feedback, session, googleLogin } = useAuth();
-  const fallback = feedback?.scope === "login" || feedback?.scope === "googleLogin" || (feedback?.scope === "logout" && feedback.message) ? feedback : undefined;
+  const { login, session, googleLogin } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+
+  const submittedHere = useRef(false);
+  const [googlePending, setGooglePending] = useState(false);
+  const location = useLocation();
+  const [logoutMessage, setLogoutMessage] = useState<string>(location.state?.logoutMessage ?? "");
+
+  function startGoogleLogin() {
+    setGooglePending(true);
+    setLogoutMessage("");
+    setError("");
+    try {
+      googleLogin();
+    } catch (cause) {
+      setGooglePending(false);
+      setError(cause instanceof Error ? cause.message : "Google sign-in failed.");
+    }
+  }
 
   useEffect(() => {
-    if (session?.status === "authenticated") {
+    if (session?.status !== "authenticated") return;
+    // Already signed in when they opened /login.
+    if (!submittedHere.current) {
       navigate("/", { replace: true });
+      return;
     }
-    console.log("session:", session);
-  }, [navigate, session?.status]);
+    // They signed in through this form. Wait for the message to render.
+    if (!success) return;
+    const timer = window.setTimeout(() => {
+      navigate("/", { replace: true });
+    }, 1500);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [session?.status, success, navigate]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    submittedHere.current = true;
+    setLogoutMessage("");
     try {
-      await login(email, password);
-      console.log("Login successful:", session);
-      window.setTimeout(() => {
-        navigate("/");
-      }, 1000);
+      setIsLoading(true);
+      setError("");
+      setSuccess("");
+      const message = await login(email, password);
+      setSuccess(message);
     } catch (error) {
-      console.log("Login error:", error);
-      console.log("Fallback error:", fallback?.error);
+      const errorMessage =
+        error instanceof Error ? error.message : "Login failed";
+      setError(errorMessage);
+      submittedHere.current = false;
+    } finally {
+      setIsLoading(false);
     }
   }
 
@@ -47,7 +82,6 @@ export default function Login() {
           <ArrowRight size={15} aria-hidden="true" />
         </Link>
       </div>
-
       <div className="m-auto w-[min(410px,calc(100%-56px))] py-5 pb-10 max-[800px]:w-[min(410px,calc(100%-48px))] max-[800px]:py-10 max-[480px]:w-[calc(100%-48px)] max-[480px]:pt-7 max-[480px]:pb-9">
         <Link
           to="/"
@@ -56,7 +90,6 @@ export default function Login() {
         >
           <Brand className="max-[800px]:text-[19px]" />
         </Link>
-
         <div className="mb-8">
           <h1 className="m-0 text-[32px] leading-[1.15] font-[650] tracking-[-1.35px] text-[#202724] max-[480px]:text-[29px]">
             Welcome back
@@ -65,8 +98,7 @@ export default function Login() {
             Enter your details to access your account.
           </p>
         </div>
-
-        {fallback?.message && (
+        {(success || logoutMessage) && (
           <div
             className="-mt-2 mb-4 flex gap-2.5 rounded-[9px] border border-[#dfebe0] bg-[#f0f6f1] px-3.5 py-3 text-xs leading-[1.55] text-[#456d50]"
             role="status"
@@ -76,35 +108,31 @@ export default function Login() {
               className="mt-px flex-none"
               aria-hidden="true"
             />
-            <div className="min-w-0 wrap-anywhere">{fallback.message}</div>
+            <div className="min-w-0 wrap-anywhere">{success || logoutMessage}</div>
           </div>
         )}
-
-        {fallback?.error && (
+        {error && (
           <div
             className="-mt-2 mb-4 flex gap-2.5 rounded-[9px] border border-[#f1ded9] bg-[#fff4f2] px-3.5 py-3 text-xs leading-[1.55] text-[#a84e44]"
             role="alert"
           >
             <X size={17} className="mt-px flex-none" aria-hidden="true" />
-            <div className="min-w-0 wrap-anywhere">{fallback.error}</div>
+            <div className="min-w-0 wrap-anywhere">{error}</div>
           </div>
         )}
-
         <button
           className="flex h-12 w-full items-center justify-center gap-3 rounded-[9px] border border-[#e5e9e6] bg-white text-[13px] font-semibold text-[#303936] transition-[background,border-color] duration-180 hover:border-[#cbd5ce] hover:bg-[#f7f9f7] focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-[rgba(75,118,99,0.35)] disabled:cursor-wait disabled:opacity-65"
           type="button"
-          onClick={googleLogin}
-          disabled={isLoading}
+          onClick={startGoogleLogin}
+          disabled={isLoading || googlePending || Boolean(success)}
         >
-          <GoogleMark /> Continue with Google
+          <GoogleMark /> {googlePending ? "Opening Google…" : "Continue with Google"}
         </button>
-
         <div className="my-6 flex items-center gap-3.5 text-[11px] text-[#a2aaa5]">
           <span className="h-px flex-1 bg-[#edf0ee]" aria-hidden="true" />
           <span>or continue with email</span>
           <span className="h-px flex-1 bg-[#edf0ee]" aria-hidden="true" />
         </div>
-
         <form onSubmit={submit} className="flex flex-col gap-4">
           <Field
             label="Email address"
@@ -126,7 +154,6 @@ export default function Login() {
             autoComplete="current-password"
             size="md"
           />
-
           <div className="-mt-2 flex justify-end">
             <Link
               className="text-xs font-[650] text-[#526f5d]"
@@ -135,17 +162,15 @@ export default function Login() {
               Forgot password?
             </Link>
           </div>
-
           <button
             className="flex h-12 items-center justify-center gap-3 rounded-[9px] border-0 bg-[#25382e] text-[13px] font-[650] text-white transition-[background,transform] duration-180 hover:-translate-y-px hover:bg-[#344c3e] focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-[rgba(75,118,99,0.35)] disabled:cursor-wait disabled:opacity-65"
             type="submit"
-            disabled={isLoading}
+            disabled={isLoading || googlePending || Boolean(success)}
           >
             {isLoading ? "Signing in…" : "Sign in"}
             <ArrowRight size={17} aria-hidden="true" />
           </button>
         </form>
-
         <p className="mx-auto mt-4 mb-0 max-w-82.5 text-center text-[11px] leading-[1.6] text-[#a0a8a3]">
           By continuing, you agree to our{" "}
           <a
@@ -163,7 +188,6 @@ export default function Login() {
           </a>
           .
         </p>
-
         <div className="mt-3 flex items-center justify-center gap-2 text-[11px] text-[#a0a9a3]">
           <ShieldCheck
             size={15}
@@ -173,7 +197,6 @@ export default function Login() {
           <span>For your security, sign out on shared devices.</span>
         </div>
       </div>
-
       <Footer />
     </section>
   );

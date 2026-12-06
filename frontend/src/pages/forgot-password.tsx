@@ -5,45 +5,27 @@ import { useAuth } from "../store/auth.store";
 import Footer from "../components/auth/footer";
 import Message from "../components/shared/message";
 
-const forgetPasswordCooldown = Number(
-  import.meta.env.VITE_FORGET_PASSWORD_COOLDOWN,
-);
-const cooldownKeyPrefix = String(
-  import.meta.env.VITE_FORGET_PASSWORD_RESEND_AVAILABLE_AT_KEY,
-);
+import { getCooldownSeconds, getRemainingSeconds, readCooldownDeadline, saveCooldownDeadline } from "../lib/utils/auth.utils";
+
+const forgetPasswordCooldown = getCooldownSeconds(import.meta.env.VITE_FORGET_PASSWORD_COOLDOWN);
+const cooldownKey = import.meta.env.VITE_FORGET_PASSWORD_RESEND_AVAILABLE_AT_KEY || "forgotPasswordResendAvailableAt";
+
 export default function ForgetPassword() {
-  const { forgetPassword, isLoading, fallback: feedback } = useAuth();
-  const fallback = feedback?.scope === "forgetPassword" ? feedback : undefined;
+  const forgetPassword = useAuth((state) => state.forgetPassword);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [email, setEmail] = useState("");
-  const [cooldown, setCooldown] = useState(0);
+  const [deadline, setDeadline] = useState(() => readCooldownDeadline(cooldownKey));
+  const [now, setNow] = useState(() => Date.now());
+  const cooldown = getRemainingSeconds(deadline, now);
   const isCoolingDown = cooldown > 0;
-  const [deadline, setDeadline] = useState<number | null>(null);
 
   useEffect(() => {
-    try {
-      const deadline = Number(window.sessionStorage.getItem(cooldownKeyPrefix));
-      console.log("Read from the local storage: ", deadline);
-      if (!deadline || deadline < Date.now()) return;
-      setDeadline(deadline);
-    } catch (error) {}
-  }, []);
-
-  useEffect(() => {
-    if (deadline === null) return;
-    function updateCooldown() {
-      const secondsLeft = Math.max(
-        0,
-        Math.ceil((deadline! - Date.now()) / 1000),
-      );
-      setCooldown(secondsLeft);
-      if (secondsLeft === 0) {
-        setDeadline(null);
-      }
-    }
-    updateCooldown();
-    const timer = window.setInterval(updateCooldown, 1000);
+    if (!isCoolingDown) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
-  }, [deadline]);
+  }, [isCoolingDown]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -51,19 +33,17 @@ export default function ForgetPassword() {
     const targetEmail = email.trim();
     if (isLoading || isCoolingDown || !targetEmail) return;
 
+    setIsLoading(true);
+    setError("");
+    setSuccess("");
     try {
-      await forgetPassword(targetEmail);
-    } catch {
-      return; // The page displays the store's fallback.error.
-    }
-
-    const nextDeadline = Date.now() + forgetPasswordCooldown * 1000;
-    setDeadline(nextDeadline);
-
-    try {
-      window.sessionStorage.setItem(cooldownKeyPrefix, String(nextDeadline));
-    } catch {
-      // The countdown still runs using React state.
+      setSuccess(await forgetPassword(targetEmail));
+      setNow(Date.now());
+      setDeadline(saveCooldownDeadline(cooldownKey, forgetPasswordCooldown));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not request a password reset.");
+    } finally {
+      setIsLoading(false);
     }
   }
 
@@ -84,9 +64,9 @@ export default function ForgetPassword() {
             Enter your email to request a password reset link.
           </p>
         </div>
-        {fallback?.error && <Message status="error" message={fallback.error} />}
-        {fallback?.message && (
-          <Message status="success" message={fallback.message} />
+        {error && <Message status="error" message={error} />}
+        {success && (
+          <Message status="success" message={success} />
         )}
         <form onSubmit={submit} className="flex flex-col gap-4.25">
           <label className="flex flex-col gap-2" htmlFor="email">

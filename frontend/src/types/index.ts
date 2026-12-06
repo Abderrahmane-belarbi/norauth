@@ -7,7 +7,7 @@ export type SessionUser = {
   picture?: string | null;
   role: UserRole;
   emailVerified: boolean;
-  createdAt?: string;
+  createdAt?: Date;
 }
 
 export type SessionState =
@@ -16,36 +16,22 @@ export type SessionState =
   | { status: 'unauthenticated'; user: null }
   | { status: 'error', user: null | SessionUser }
 
-type AuthData = {
-  retryAfter?: number | undefined
-}
-type Scope = "register" | "verifyEmail" | "login" | "googleLogin" | "resendVerificationEmail" | "forgetPassword" | "resetPassword" | "getUserProfile" | "protectedRequest" | "logout" | "checkAuth"
-type AuthFallback = {
-  scope: Scope
-  message?: string | undefined;
-  error?: string | undefined
-}
-
 export type VerificationEmailResult = {
   message: string;
   retryAfterSeconds?: number;
 };
 
 export type AuthStore = {
-  session?: SessionState;
-  isLoading?: boolean;
-  data?: AuthData;
-  fallback?: AuthFallback;
+  session: SessionState;
   register: (name: string, email: string, password: string) => Promise<string>;
   verifyEmail: (token: string) => Promise<string>;
   resendVerificationEmail: (email: string) => Promise<VerificationEmailResult>;
-  login: (email: string, password: string) => Promise<void>;
-  googleLogin: () => Promise<void>;
+  login: (email: string, password: string) => Promise<string>;
+  googleLogin: () => void;
   forgetPassword: (email: string) => Promise<string>;
-  resetPassword: (token: string, newPassword: string) => Promise<void>;
-  logout: () => Promise<void>;
-  checkAuth: () => Promise<void>;
-  getUserProfile: () => Promise<void>;
-  protectedRequest: (route: string, options: RequestInit) => Promise<any>;
-  clear: () => void;
+  resetPassword: (token: string, newPassword: string) => Promise<string>;
+  logout: () => Promise<string>;
+  checkAuth: () => Promise<string>;
+  getUserProfile: () => Promise<string>;
+  protectedRequest: (route: string, options: RequestInit) => Promise<{ user?: SessionUser; message?: string } | null>;
 }

@@ -1,5 +1,5 @@
 import { BadgeCheck, LogOut, Mail, ShieldCheck, UserRound } from "lucide-react";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Brand } from "../components/brand";
 import { useAuth } from "../store/auth.store";
@@ -14,23 +14,41 @@ function initials(name: string) {
 }
 
 export default function Home() {
-  const { protectedRequest, session, fallback: feedback, isLoading, logout } = useAuth();
-  const fallback = feedback?.scope === "protectedRequest" || feedback?.scope === "getUserProfile" || feedback?.scope === "logout" ? feedback : undefined;
+  const { getUserProfile, session, logout } = useAuth();
+  const [pending, setPending] = useState<"profile" | "logout" | null>(null);
+  const [error, setError] = useState("");
+  const isLoading = pending !== null || session.status === "authenticating";
   const navigate = useNavigate();
   const user = session?.status === "authenticated" ? session.user : null;
 
   useEffect(() => {
-    if (session?.status === "unauthenticated") {
+    if (pending !== "logout" && session.status === "unauthenticated") {
       navigate("/login", { replace: true });
     }
-  }, [navigate, session?.status]);
+  }, [navigate, pending, session.status]);
 
   async function handleLogout() {
     try {
-      await logout();
-      navigate("/login", { replace: true });
-    } catch {
-      // The store exposes the error in fallback while keeping the page usable.
+      setPending("logout");
+      setError("");
+      const logoutMessage = await logout();
+      navigate("/login", { replace: true, state: { logoutMessage } });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Logout failed.");
+    } finally {
+      setPending(null);
+    }
+  }
+
+  async function retryProfile() {
+    setPending("profile");
+    setError("");
+    try {
+      await getUserProfile();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not load your profile.");
+    } finally {
+      setPending(null);
     }
   }
 
@@ -88,12 +106,12 @@ export default function Home() {
             </p>
           </div>
 
-          {fallback?.error && (
+          {error && (
             <div
               className="mb-6 rounded-xl border border-[#f0ded9] bg-[#fff5f2] px-4 py-3 text-sm text-[#a84e44]"
               role="alert"
             >
-              {fallback.error}
+              {error}
             </div>
           )}
 
@@ -248,11 +266,7 @@ export default function Home() {
               </p>
               <button
                 type="button"
-                onClick={() =>
-                  void protectedRequest("/users/me", { method: "GET" }).catch(
-                    () => {},
-                  )
-                }
+                onClick={retryProfile}
                 className="mt-4 rounded-xl bg-[#263a30] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#344c3e]"
               >
                 Try again
