@@ -136,21 +136,20 @@ test("delivery failures can retain the server's cooldown", async (t) => {
   assert.equal(useAuth.getState().data.retryAfter, 18);
 });
 
-test("verification shares an in-flight request for the same token", async (t) => {
+test("verification submits the token and returns the server message", async (t) => {
   let requests = 0;
   let finishRequest;
   t.mock.method(globalThis, "fetch", (url, options) => {
+    if (url.endsWith("/users/me")) return Promise.resolve(jsonResponse({}, 403));
     requests++;
     assert.equal(url, "https://auth.example.test/auth/verify-email");
     assert.deepEqual(JSON.parse(options.body), { token: "verification-token" });
     return new Promise((resolve) => { finishRequest = resolve; });
   });
   const first = useAuth.getState().verifyEmail("verification-token");
-  const second = useAuth.getState().verifyEmail("verification-token");
-  assert.equal(first, second);
   assert.equal(requests, 1);
   finishRequest(jsonResponse({ message: "Email verified" }));
-  assert.deepEqual(await Promise.all([first, second]), ["Email verified", "Email verified"]);
+  assert.equal(await first, "Email verified");
   assert.equal(useAuth.getState().isLoading, false);
 });
 

@@ -58,6 +58,7 @@ export function VerifyEmail() {
   const [deadline, setDeadline] = useState(() => readCooldownDeadline(cooldownKey));
   const [now, setNow] = useState(() => Date.now());
   const sending = useRef(false);
+  const activation = useRef<{ token: string; request: Promise<string> } | null>(null);
   const cooldown = getRemainingSeconds(deadline, now);
   const isCoolingDown = cooldown > 0;
   const isSending = delivery === "sending";
@@ -74,8 +75,10 @@ export function VerifyEmail() {
   useEffect(() => {
     if (!token) return;
     let active = true;
-    // The store shares in-flight requests, including Strict Mode's second setup.
-    void verifyEmail(token).then(
+    if (activation.current?.token !== token) {
+      activation.current = { token, request: verifyEmail(token) };
+    }
+    void activation.current.request.then(
       (message) => {
         if (active) setVerification({ token, status: "success", message });
       },

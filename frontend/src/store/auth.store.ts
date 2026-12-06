@@ -2,8 +2,6 @@ import { create } from "zustand";
 import type { AuthStore } from "../types";
 
 const API_URL = import.meta.env.VITE_API_URL;
-// Share only in-flight requests: React Strict Mode must not consume a token twice.
-const verificationRequests = new Map<string, Promise<string>>();
 let startupSession: Promise<void> | undefined;
 
 async function loadStartupProfile(): Promise<void> {
@@ -52,48 +50,38 @@ export const useAuth = create<AuthStore>((set, get) => ({
       set({ isLoading: false });
     }
   },
-  verifyEmail: (token: string) => {
-    const pendingRequest = verificationRequests.get(token);
-    if (pendingRequest) return pendingRequest;
-
+  verifyEmail: async (token: string) => {
     set({ isLoading: true, data: undefined });
-    async function verify(): Promise<string> {
-      const fallbackMessage = "Could not verify your email. Please try again.";
-      try {
-        const response = await fetch(`${API_URL}/auth/verify-email`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ token }),
-        });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.message ?? fallbackMessage);
-        // Let the startup profile read settle before requesting the updated user.
-        await initializeSession();
-        if (get().session?.status === "authenticated") {
-          try {
-            await get().protectedRequest("/users/me", { method: "GET" });
-          } catch {
-            // Email verification already succeeded.
-          }
+    const fallbackMessage = "Could not verify your email. Please try again.";
+    try {
+      const response = await fetch(`${API_URL}/auth/verify-email`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message ?? fallbackMessage);
+      // Let the startup profile read settle before requesting the updated user.
+      await initializeSession();
+      if (get().session?.status === "authenticated") {
+        try {
+          await get().protectedRequest("/users/me", { method: "GET" });
+        } catch {
+          // Email verification already succeeded.
         }
-        set({ fallback: { message: data.message, scope: "verifyEmail" } });
-        return data.message;
-      } catch (error) {
-        const message =
-          error instanceof Error
-            ? error.message
-            : "Could not verify your email.";
-        set({ fallback: { error: message, scope: "verifyEmail" } });
-        throw error;
-      } finally {
-        verificationRequests.delete(token);
-        set({ isLoading: false });
       }
+      set({ fallback: { message: data.message, scope: "verifyEmail" } });
+      return data.message;
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Could not verify your email.";
+      set({ fallback: { error: message, scope: "verifyEmail" } });
+      throw error;
+    } finally {
+      set({ isLoading: false });
     }
-
-    const request = verify();
-    verificationRequests.set(token, request);
-    return request;
   },
   login: async (email: string, password: string) => {
     const fallbackMessage = "Login failed. Please try again.";
